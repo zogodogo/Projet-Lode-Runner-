@@ -7,6 +7,7 @@ A faire :
 -Rédaction de transformers.
 -Faire de bonnes extensions (exemple : IA pour les gardes, plusieurs niveaux avec sauvegarde, multijoueur, ajout de gameplay, 
 éditeur de map, version "continue du jeu", version 3D).
+-Checker les lois ???
 
 Dans le rapport, 4 parties:
 -Manuel d'utilisation
@@ -16,4 +17,7 @@ Dans le rapport, 4 parties:
 -Difficultés rencontrées.
 -Points forts du projet.
 
-
+-SemiGroup -> Monoide -> Quand on a besoin de concatener
+-Functor -> Quand on a besoin d'un fmap ->
+-Applicative -> ?
+-Monad -> Quand on veut passer dans un meme contexte -> genre Maybe A vers Maybe B (jcrois un truc comme ca)
