@@ -2,7 +2,7 @@ A faire :
 -Lire la description du jeu (voir ER1) et implémenter fonctionnalités ER1 + SDL2.
 -types et fonctions => obligatoirement invariants, pré-conditions, post-conditions, tests unitaires, tests propriétés (QuickCheck) ! Bienc commenter !
 -séparation logique effets de bord.
--types : etats remarquables, typeclasses, Monoid, Functor, Applicative, Monad, do notation, primitive, composition.
+-types : etats remarquables, typeclasses, Monoid, Functor, Applicative, Monad, do notation, Traversable, primitive, composition.
 -Maybe, Either, IO.
 -Rédaction de transformers.
 -Faire de bonnes extensions (exemple : IA pour les gardes, plusieurs niveaux avec sauvegarde, multijoueur, ajout de gameplay, 
@@ -17,7 +17,7 @@ Dans le rapport, 4 parties:
 -Difficultés rencontrées.
 -Points forts du projet.
 
--SemiGroup -> Monoide -> Quand on a besoin de concatener
--Functor -> Quand on a besoin d'un fmap ->
--Applicative -> ?
--Monad -> Quand on veut passer dans un meme contexte -> genre Maybe A vers Maybe B (jcrois un truc comme ca)
+-SemiGroup -> Monoide -> Quand on a besoin de concatener => mempty et <>.
+-Functor -> Quand on a besoin d'un fmap.
+-Functor => Applicative -> Quand on veut faire par exemple appliquer une fonction sans contexte sur 2 éléments dans un contexte.
+-Functor => Applicative => Monad -> Quand on veut composer 2 fcts dans un contexte.
