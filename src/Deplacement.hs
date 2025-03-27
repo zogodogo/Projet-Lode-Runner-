@@ -1,7 +1,30 @@
 module Deplacement where
 
-data Personnage = Joueur Coord| Garde
+--Il faut check que Coord pas négatif ?? dans Personnage et aussi dans changeCoord ?? 
+--Invariants Personnage ?
 
+data TypePersonnage = Joueur | Garde
+
+data Personnage = Personnage TypePersonnage Coord
+
+--Modifie les coordonnées du personnage donné
 changeCoord::Coord->Personnage->Personnage
-changeCoord c p = Personnage c
+changeCoord c' (Personnage t c) = Personnage t c' 
+
+--précondition aGauche et postconditions
+
+
+--Gérer le Nothing ? -> si le personnage n'est pas dans l'écran
+--Vérifie si le personnage n'est pas dans une plateforme ou dans du métal.
+prop_pre_aGauche1::Personnage->Ecran->Bool
+prop_pre_aGauche1 (Personnage _ c) e = case (Map.lookup c (cases e)) of
+                                        |Just(x) = if (x==Plateforme|x==Metal) then False else True
+
+
+
+aGauche::Personnage->Ecran->Personnage
+
+
+
+
 

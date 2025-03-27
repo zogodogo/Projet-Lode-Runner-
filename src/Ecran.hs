@@ -58,7 +58,7 @@ creerEcran = Ecran {
 
 --Faut gérer le Nothing ??
 
---Rajouter commentaires
+--fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
 creuse::Ecran->Coord->Ecran
 creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
 
@@ -68,7 +68,6 @@ creuse2 e c =case(Map.lookup c (cases e)) of
             _->e 
 
 --préconditions fonction creuse
-
 
 --Vérifie que la coordonnée est bien une clé de la table d'association
 prop_pre_creuse1::Ecran->Coord->Bool

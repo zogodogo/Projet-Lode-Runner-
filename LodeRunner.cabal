@@ -25,6 +25,7 @@ source-repository head
 
 library
   exposed-modules:
+      Deplacement
       Ecran
       Lib
   other-modules:
@@ -53,6 +54,7 @@ executable LodeRunner-exe
       LodeRunner
     , base >=4.7 && <5
     , containers
+    , gloss
   default-language: Haskell2010
 
 test-suite LodeRunner-test
@@ -69,4 +71,5 @@ test-suite LodeRunner-test
       LodeRunner
     , base >=4.7 && <5
     , containers
+    , gloss
   default-language: Haskell2010
