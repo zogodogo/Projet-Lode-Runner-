@@ -19,13 +19,16 @@ data GameControl = GameControl {
 initGame :: GameControl
 initGame = GameControl {
                   keyboard = initKeyboard,
-                  state = fromJust (initEcran 2 2)
+                  state = fromJust (initEcran 20 20)
 }
 
 
 --Pour le rendu graphique
-render :: Picture -> Picture -> GameControl -> Picture
-render bgnd perso (GameControl _ (Ecran h l cases)) = Pictures [bgnd, (Translate 0 0 perso)]
+render :: Picture -> GameControl -> Picture
+render bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in let l'=(fromIntegral l) in Pictures [(Translate (a*25) (b*30) (Scale 0.1 0.1 bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+
+
+
 
 
 -- handleEvents :: Event -> GameControl -> GameControl
@@ -56,9 +59,12 @@ main = do
   bgnd <- loadBMP "./Images/yellow-blue.bmp"
   perso <- loadBMP "./Images/purple-shades.bmp"
   
-  play (InWindow "Minijeu" (640, 480) (50, 10)) 
+  play (InWindow "Minijeu" (1920, 1080) (50, 10)) 
        black 
-       60  -- update per/s  (~fps ?)
+       60 
        initGame
-       (render bgnd perso) handleEvents update
-                                                                        
+       (render perso) handleEvents update
+
+
+
+                                                                      
