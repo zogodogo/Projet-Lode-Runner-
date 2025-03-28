@@ -6,9 +6,9 @@ import Data.Set
 import qualified Data.Set as Set
 
 
-data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving Eq
+data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq,Show)
 
-data Coord = C Integer Integer deriving Eq
+data Coord = C Integer Integer deriving (Eq,Show)
 
 instance Ord Coord where
     (C x1 y1) <= (C x2 y2) = (x1 < x2) || (x1 == x2 && y1 < y2)
@@ -17,7 +17,7 @@ data Ecran = Ecran {
                     hauteur :: Integer,
                     largeur :: Integer,
                     cases :: Map Coord Case
-                    }
+                    } deriving (Show)
 
 
 --Tests qui créent des écrans au hasard etc...
