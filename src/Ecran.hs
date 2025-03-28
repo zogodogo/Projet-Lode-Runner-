@@ -24,7 +24,7 @@ data Ecran = Ecran {
 --Toujours vérifier si on peut utiliser les typeclasses genre Monade, Monoid, Functor, etc...
 
 
---Invariant vérifiant que la hauteur et la largeur sont plus grands que 0.
+--Invariant vérifiant que la hauteur et la largeur sont plus grandes que 0.
 prop_inv_ecran1::Ecran->Bool
 prop_inv_ecran1 e = (hauteur e)>0&&(largeur e)>0
 
@@ -32,12 +32,11 @@ prop_inv_ecran1 e = (hauteur e)>0&&(largeur e)>0
 prop_inv_coord_ecran2::Ecran->Bool
 prop_inv_coord_ecran2 (Ecran h l c)= Map.keys c == [(C abs ord)|abs<-[0..(h-1)],ord<-[0..(l-1)]]
 
---Invariant vérifiant si toutes les coordonnées de la forme  C(x y) ont bien 0<=x<hauteurEcran et 0<=y<largeurEcran
+--Invariant vérifiant si toutes les coordonnées de la forme C(x y) ont bien 0<=x<hauteurEcran et 0<=y<largeurEcran
 prop_inv_coord_ecran3::Ecran->Bool
 prop_inv_coord_ecran3 e = Map.foldrWithKey step True (cases e) where
                                 step (C abs ord) _ True = (abs>=0) && (abs<(hauteur e))&&(ord>=0)&&(ord<(largeur e))
                                 step _ _ False = False 
-
 
 --Invariant final pour un écran
 prop_inv_final_ecran4::Ecran->Bool
@@ -56,8 +55,7 @@ creerEcran = Ecran {
       ]
 }
 
---Faut gérer le Nothing ??
-
+--Faut gérer le Nothing ?? Genre quand y'a Nothing, on renvoit une erreur ou juste l'écran de base
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
 creuse::Ecran->Coord->Ecran
 creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
