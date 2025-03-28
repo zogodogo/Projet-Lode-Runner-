@@ -19,7 +19,11 @@ data Ecran = Ecran {
                     cases :: Map Coord Case
                     } deriving (Show)
 
-
+--initialise un écran à partir d'une longueur et d'une largeur.
+initEcran::Integer->Integer->Maybe Ecran
+initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
+              | otherwise = Nothing
+              
 --Tests qui créent des écrans au hasard etc...
 --Toujours vérifier si on peut utiliser les typeclasses genre Monade, Monoid, Functor, etc...
 
@@ -80,8 +84,5 @@ prop_pre_creuse1 e c = case(Map.lookup c (cases e)) of
 
 --Preuve (Pas obligatoire ?) et Ecran fini
 
---initialise un écran à partir d'une longueur et d'une largeur.
-initEcran::Integer->Integer->Maybe Ecran
-initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
-              | otherwise = Nothing
+
 

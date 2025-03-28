@@ -27,6 +27,7 @@ library
   exposed-modules:
       Deplacement
       Ecran
+      Keyboard
       Lib
   other-modules:
       Paths_LodeRunner
