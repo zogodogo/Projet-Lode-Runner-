@@ -4,14 +4,14 @@ import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact 
 import Graphics.Gloss.Interface.Environment
 
+import Graphics.Gloss.Data.Color
 
-import Debug.Trace (trace)
 import Ecran
 
 import Data.Maybe (fromJust)
 import Keyboard (Keyboard, initKeyboard, handleKeyEvent, isKeyDown)
 
-
+--Faire invariants ??
 data GameControl = GameControl { 
     keyboard :: Keyboard, 
     state :: Ecran
@@ -24,15 +24,14 @@ initGame = GameControl {
                   state = fromJust (initEcran 20 20)
 }
 
-
 --Pour le rendu graphique
 render :: (Int,Int)->Picture -> GameControl -> Picture
-render (a',b') bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in let l'=(fromIntegral l) in Pictures [(Translate (fromIntegral(a*(a' `div` 20)-(a' `div` 2))) (fromIntegral(b*(b' `div` 20)-(b' `div` 2))) (Scale 0.1 0.1 bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+render (longueur,largeur) bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in 
+                                                                   let l'=(fromIntegral l) in 
+                                                                   Pictures [(Translate (fromIntegral(a*(longueur `div` 20)-(longueur `div` 2))) (fromIntegral(b*(largeur `div` 20)-(largeur `div` 2))) bloc)|a<-[0..(h'-1)],b<-[0..(l'-1)]]
 
 
-
-
-
+--Pour récupérer les évènements d'entrée 
 -- handleEvents :: Event -> GameControl -> GameControl
 -- handleEvents ev (GameControl kbd ecran) = 
 --     case ev of
@@ -43,6 +42,7 @@ render (a',b') bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) 
 --         _ -> GameControl (handleKeyEvent ev kbd) gs
 
 
+--Pour avancer le GameControl, donc le monde
 -- update :: Float -> GameControl -> GameControl
 -- update _ (GameControl kbd gs) =
 --   GameControl kbd (if isKeyDown (SpecialKey KeyLeft) kbd then moveLeft gs 
@@ -60,13 +60,13 @@ main :: IO ()
 main = do
   bgnd <- loadBMP "./Images/yellow-blue.bmp"
   perso <- loadBMP "./Images/purple-shades.bmp"
-  valeur<-getScreenSize
+  tailleEcran<-getScreenSize
   
-  play (FullScreen) 
-       black 
+  play FullScreen
+       (makeColor 1 1 1 1)
        60 
        initGame
-       (render valeur perso) handleEvents update
+       (render tailleEcran perso) handleEvents update
 
 
 

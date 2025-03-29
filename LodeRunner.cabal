@@ -27,6 +27,7 @@ library
   exposed-modules:
       Deplacement
       Ecran
+      Environnement
       Keyboard
       Lib
   other-modules:

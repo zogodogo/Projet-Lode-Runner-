@@ -6,9 +6,9 @@ import Data.Set
 import qualified Data.Set as Set
 
 
-data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq,Show)
+data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq)
 
-data Coord = C Integer Integer deriving (Eq,Show)
+data Coord = C Integer Integer deriving (Eq)
 
 instance Ord Coord where
     (C x1 y1) <= (C x2 y2) = (x1 < x2) || (x1 == x2 && y1 < y2)
@@ -17,7 +17,7 @@ data Ecran = Ecran {
                     hauteur :: Integer,
                     largeur :: Integer,
                     cases :: Map Coord Case
-                    } deriving (Show)
+                    }
 
 --initialise un écran à partir d'une longueur et d'une largeur.
 initEcran::Integer->Integer->Maybe Ecran
@@ -59,7 +59,6 @@ creerEcran = Ecran {
       ]
 }
 
---Faut gérer le Nothing ?? Genre quand y'a Nothing, on renvoit une erreur ou juste l'écran de base
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
 creuse::Ecran->Coord->Ecran
 creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
@@ -69,7 +68,6 @@ creuse2 e c =case(Map.lookup c (cases e)) of
             Just(Plateforme)->Ecran (hauteur e) (largeur e) (Map.insert c Trou (cases e))
             _->e 
 
---préconditions fonction creuse
 
 --Vérifie que la coordonnée est bien une clé de la table d'association
 prop_pre_creuse1::Ecran->Coord->Bool

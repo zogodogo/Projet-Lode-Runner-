@@ -21,3 +21,4 @@ handleKeyEvent _ kbd = kbd
 -- Fonction principale pour savoir si une touche ou un bouton de souris est actuellement appuyée
 isKeyDown :: Key -> Keyboard -> Bool
 isKeyDown key kbd = S.member key kbd
+
