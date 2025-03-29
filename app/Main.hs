@@ -27,7 +27,7 @@ initGame = GameControl {
 render :: Picture -> GameControl -> Picture
 render bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in let l'=(fromIntegral l) in Pictures [(Translate (a*25) (b*30) (Scale 0.1 0.1 bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
 
-
+--C
 
 
 
