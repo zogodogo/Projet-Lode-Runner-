@@ -2,6 +2,8 @@ module Main where
 
 import Graphics.Gloss
 import Graphics.Gloss.Interface.IO.Interact 
+import Graphics.Gloss.Interface.Environment
+
 
 import Debug.Trace (trace)
 import Ecran
@@ -24,10 +26,10 @@ initGame = GameControl {
 
 
 --Pour le rendu graphique
-render :: Picture -> GameControl -> Picture
-render bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in let l'=(fromIntegral l) in Pictures [(Translate (a*25) (b*30) (Scale 0.1 0.1 bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+render :: (Int,Int)->Picture -> GameControl -> Picture
+render (a',b') bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in let l'=(fromIntegral l) in Pictures [(Translate (fromIntegral(a*(a' `div` 20)-(a' `div` 2))) (fromIntegral(b*(b' `div` 20)-(b' `div` 2))) (Scale 0.1 0.1 bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
 
---C
+
 
 
 
@@ -58,12 +60,13 @@ main :: IO ()
 main = do
   bgnd <- loadBMP "./Images/yellow-blue.bmp"
   perso <- loadBMP "./Images/purple-shades.bmp"
+  valeur<-getScreenSize
   
-  play (InWindow "Minijeu" (1920, 1080) (50, 10)) 
+  play (FullScreen) 
        black 
        60 
        initGame
-       (render perso) handleEvents update
+       (render valeur perso) handleEvents update
 
 
 
