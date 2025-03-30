@@ -31,25 +31,6 @@ render (longueur,largeur) bloc (GameControl _ (Ecran h l cases)) = let h'=(fromI
                                                                    Pictures [(Translate (fromIntegral(a*(longueur `div` 20)-(longueur `div` 2))) (fromIntegral(b*(largeur `div` 20)-(largeur `div` 2))) bloc)|a<-[0..(h'-1)],b<-[0..(l'-1)]]
 
 
---Pour récupérer les évènements d'entrée 
--- handleEvents :: Event -> GameControl -> GameControl
--- handleEvents ev (GameControl kbd ecran) = 
---     case ev of
---         EventKey (MouseButton LeftButton) Up _ (x, y) -> 
---             -- On détecte un clic gauche et on vérifie si c'est sur le personnage
---             let newState = mouseClick x y gs
---             in GameControl (handleKeyEvent ev kbd) newState
---         _ -> GameControl (handleKeyEvent ev kbd) gs
-
-
---Pour avancer le GameControl, donc le monde
--- update :: Float -> GameControl -> GameControl
--- update _ (GameControl kbd gs) =
---   GameControl kbd (if isKeyDown (SpecialKey KeyLeft) kbd then moveLeft gs 
---   else if isKeyDown (SpecialKey KeyRight) kbd then moveRight gs
---   else if isKeyDown (SpecialKey KeyUp) kbd then moveUp gs 
---   else if isKeyDown (SpecialKey KeyDown) kbd then moveDown gs else gs)
-
 handleEvents :: Event -> GameControl -> GameControl
 handleEvents ev gc = gc
 

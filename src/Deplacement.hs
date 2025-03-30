@@ -44,8 +44,31 @@ aGauche pers@(Personnage _ (C abs ord)) e = case (Map.lookup (C (abs-1) ord) (ca
 
 --postconditions aGauche
 
-            
+aDroite::Personnage->Ecran->Personnage
+aDroite pers@(Personnage _ (C abs ord)) e = case (Map.lookup (C (abs+1) ord) (cases e)) of
+                                        Nothing -> pers
+                                        Just(x) -> if (x==Plateforme||x==Metal) 
+                                            then pers 
+                                            else if case (Map.lookup (C (abs) (ord-1)) (cases e)) of
+                                                    Just(y)-> if(y==Metal||y==Plateforme||y==Echelle) then changeCoord (C (abs+1) ord) pers
+                                                    else case (Map.lookup (C abs ord) (cases e)) of
+                                                        Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs+1) ord) pers else pers
 
+enHaut::Personnage->Ecran->Personnage
+enHaut pers@(Personnage _ (C abs ord)) e = case (Map.lookup (C abs (ord+1)) (cases e)) of
+                                        Nothing -> pers
+                                        Just(x) -> if (x==Plateforme || x==Metal) 
+                                            then pers 
+                                            else if case (Map.lookup (C (abs) (ord)) (cases e)) of
+                                                    Just(y)-> if(y==Echelle) then changeCoord (C abs (ord+1)) pers
+                                                                else pers      
+
+enBas::Personnage->Ecran->Personnage
+enBas pers@(Personnage _ (C abs ord)) e = case (Map.lookup (C abs (ord-1)) (cases e)) of
+                                        Nothing -> pers
+                                        Just(x) -> if (x==Metal || x==Plateforme) 
+                                            then pers 
+                                            else changeCoord (C abs (ord-1)) pers 
 
 
 
