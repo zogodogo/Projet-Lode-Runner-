@@ -2,9 +2,8 @@ module Ecran where
 
 import Data.Map(Map)
 import qualified Data.Map as Map
-import Data.Set
+import Data.Set ()
 import qualified Data.Set as Set
-
 
 data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq)
 
@@ -17,16 +16,12 @@ data Ecran = Ecran {
                     hauteur :: Integer,
                     largeur :: Integer,
                     cases :: Map Coord Case
-                    }
+                    }deriving (Eq)
 
 --initialise un écran à partir d'une longueur et d'une largeur.
 initEcran::Integer->Integer->Maybe Ecran
 initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
               | otherwise = Nothing
-              
---Tests qui créent des écrans au hasard etc...
---Toujours vérifier si on peut utiliser les typeclasses genre Monade, Monoid, Functor, etc...
-
 
 --Invariant vérifiant que la hauteur et la largeur sont plus grandes que 0.
 prop_inv_ecran1::Ecran->Bool
@@ -68,19 +63,20 @@ creuse2 e c =case(Map.lookup c (cases e)) of
             Just(Plateforme)->Ecran (hauteur e) (largeur e) (Map.insert c Trou (cases e))
             _->e 
 
-
---Vérifie que la coordonnée est bien une clé de la table d'association
+--Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien 
 prop_pre_creuse1::Ecran->Coord->Bool
 prop_pre_creuse1 e c = case(Map.lookup c (cases e)) of
                         Nothing-> False
                         _->True
 
---postconditions fonction creuse
+--Post-condition de la fonction creuse
+prop_post_creuse1::Ecran->Coord->Ecran->Bool
+prop_post_creuse1 e c e' = (creuse e c) == e'
 
 
---Ecrire fonction rebouche
 
---Preuve (Pas obligatoire ?) et Ecran fini
+--Il manque : fonction rebouche (+pré et post conditions), Preuve qu'un écran créé par initEcran respecte les invariants ?
+--Les tests aussi
 
 
 

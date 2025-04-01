@@ -12,6 +12,7 @@ import Data.Maybe (fromJust)
 import Keyboard (Keyboard, initKeyboard, handleKeyEvent, isKeyDown)
 
 --Faire invariants ??
+--Le Game control va être créer dans le sujet d'ER1
 data GameControl = GameControl { 
     keyboard :: Keyboard, 
     state :: Ecran
@@ -26,9 +27,10 @@ initGame = GameControl {
 
 --Pour le rendu graphique
 render :: (Int,Int)->Picture -> GameControl -> Picture
-render (longueur,largeur) bloc (GameControl _ (Ecran h l cases)) = let h'=(fromIntegral h) in 
-                                                                   let l'=(fromIntegral l) in 
-                                                                   Pictures [(Translate (fromIntegral(a*(longueur `div` 20)-(longueur `div` 2))) (fromIntegral(b*(largeur `div` 20)-(largeur `div` 2))) bloc)|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+render (longueur,largeur) bloc (GameControl _ (Ecran h l cases)) = 
+  let h'=(fromIntegral h) in 
+  let l'=(fromIntegral l) in 
+  Pictures [(Translate (fromIntegral(a*(longueur `div` 20)-(longueur `div` 2))) (fromIntegral(b*(largeur `div` 20)-(largeur `div` 2))) bloc)|a<-[0..(h'-1)],b<-[0..(l'-1)]]
 
 
 handleEvents :: Event -> GameControl -> GameControl
