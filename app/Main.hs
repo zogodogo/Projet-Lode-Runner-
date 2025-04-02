@@ -17,20 +17,22 @@ data GameControl = GameControl {
     keyboard :: Keyboard, 
     state :: Ecran
   }
-  deriving Show
 
 initGame :: GameControl
 initGame = GameControl {
                   keyboard = initKeyboard,
-                  state = fromJust (initEcran 20 20)
+                  state = fromJust (initEcran 6 6)
 }
 
 --Pour le rendu graphique
 render :: (Int,Int)->Picture -> GameControl -> Picture
-render (longueur,largeur) bloc (GameControl _ (Ecran h l cases)) = 
+render (longueurEcran,largeurEcran) bloc (GameControl _ (Ecran h l cases)) = 
   let h'=(fromIntegral h) in 
-  let l'=(fromIntegral l) in 
-  Pictures [(Translate (fromIntegral(a*(longueur `div` 20)-(longueur `div` 2))) (fromIntegral(b*(largeur `div` 20)-(largeur `div` 2))) bloc)|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+  let l'=(fromIntegral l) in
+  let ratioLongueurCase =fromIntegral(longueurEcran `div`(h'*200)) in 
+  let ratioLargeurCase = fromIntegral(largeurEcran `div`(l'*200)) in
+  --Pictures [(Translate (fromIntegral(a*(longueurEcran `div` h')-(longueurEcran `div` 2))+100*ratioLongueurCase) (100*ratioLargeurCase+fromIntegral(b*(largeurEcran `div` l')-(largeurEcran `div` 2))) (Scale ratioLongueurCase ratioLargeurCase bloc))|a<-[0..(h'-1)],b<-[0..(l'-1)]]
+  (Translate ((-1920 /2)+ 51)  ((-1200/2)+51)(rectangleWire 100 100) )
 
 
 handleEvents :: Event -> GameControl -> GameControl
@@ -42,10 +44,11 @@ update f gc = gc
 main :: IO ()
 main = do
   bgnd <- loadBMP "./Images/yellow-blue.bmp"
-  perso <- loadBMP "./Images/purple-shades.bmp"
-  tailleEcran<-getScreenSize
-  
-  play FullScreen
+  perso <- loadBMP "./Images/a.bmp"
+  tailleEcran<-getScreenSize --1920 1080
+  putStrLn  (show tailleEcran)
+
+  play (InWindow "Ecran" (640,400) (0,0))
        (makeColor 1 1 1 1)
        60 
        initGame
