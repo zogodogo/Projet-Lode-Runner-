@@ -38,11 +38,7 @@ prop_inv_env3 e = Map.foldrWithKey step True (emplacements e)
 --Vérifie qu'une case contenant un trésor est au dessus d'une case non-libre
 {-prop_inv_env4::Environnement->Bool
 prop_inv_env4 e = Map.foldrWithKey step True (emplacements e)
-                    where step key _ True = case (Map.lookup key (cases (ecran e))) of
-                                                Nothing -> False
-                                                Just(x) -> if case (Map.lookup key (cases (ecran e))) of
-                                                            Nothing -> False
-                                                J           ust(x) -> if(x==Plateforme||x==Metal) then False else True
-                          step _ _ False = False
+                    where step key objID True = case (Map.lookup )    of
 -}
+
 

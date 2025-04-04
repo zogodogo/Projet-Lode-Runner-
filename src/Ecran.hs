@@ -58,11 +58,6 @@ creerEcran = Ecran {
 creuse::Ecran->Coord->Ecran
 creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
 
-creuse2::Ecran->Coord->Ecran
-creuse2 e c =case(Map.lookup c (cases e)) of
-            Just(Plateforme)->Ecran (hauteur e) (largeur e) (Map.insert c Trou (cases e))
-            _->e 
-
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien 
 prop_pre_creuse1::Ecran->Coord->Bool
 prop_pre_creuse1 e c = case(Map.lookup c (cases e)) of

@@ -4,13 +4,16 @@ import Ecran
 import Data.Map(Map)
 import qualified Data.Map as Map
 
-data TypePersonnage = Joueur | Garde deriving(Eq)
+import Environnement
+
+data TypePersonnage = Joueur | Garde ObjetID deriving(Eq)
 
 --Vérifie que le personnage soit bien possiblement dans un écran.
 prop_inv_personnage::Personnage->Bool
 prop_inv_personnage (Personnage _ (C abs ord) ) = abs>=0&&ord>=0
 
 data Personnage = Personnage TypePersonnage Coord deriving(Eq)
+
 
 --Vérifie que la coordonnée donnée est valide
 prop_pre_changeCoord1::Coord->Personnage->Bool
