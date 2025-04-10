@@ -69,9 +69,22 @@ prop_post_creuse1::Ecran->Coord->Ecran->Bool
 prop_post_creuse1 e c e' = (creuse e c) == e'
 
 
-
---Il manque : fonction rebouche (+pré et post conditions), Preuve qu'un écran créé par initEcran respecte les invariants ?
+--Il manque : Preuve qu'un écran créé par initEcran respecte les invariants ?
 --Les tests aussi
 
+rebouche::Ecran->Coord->Ecran
+rebouche e c = let rep = (Map.insert c Plateforme (cases e)) in if Map.lookup c (cases e) == Just(Trou) then (Ecran (hauteur e) (largeur e) rep) else e
 
+--Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien 
+prop_pre_rebouche1::Ecran->Coord->Bool
+prop_pre_rebouche1 e c = case(Map.lookup c (cases e)) of
+                        Nothing-> False
+                        _->True
 
+--Post-condition de la fonction creuse
+prop_post_rebouche1::Ecran->Coord->Ecran->Bool
+prop_post_rebouche1 e c e' = (rebouche e c) == e'
+
+--A reimplenter dans les test
+inv_rebouche_creuse::Ecran->Coord->Bool
+inv_rebouche_creuse e c = e == rebouche (creuse e c) c
