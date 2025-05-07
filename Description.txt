@@ -4,7 +4,6 @@ A faire :
 -séparation logique effets de bord.
 -types : etats remarquables, typeclasses, Monoid, Functor, Applicative, Monad, do notation, Traversable, Foldable, primitive, composition.
 -Maybe, Either, IO.
--Rédaction de transformers.
 -Faire de bonnes extensions (exemple : IA pour les gardes, plusieurs niveaux avec sauvegarde, multijoueur, ajout de gameplay, 
 éditeur de map, version "continue du jeu", version 3D).
 -Checker les lois ???
