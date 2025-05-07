@@ -28,8 +28,8 @@ library
       Deplacement
       Ecran
       Environnement
+      Garde
       Keyboard
-      Lib
   other-modules:
       Paths_LodeRunner
   autogen-modules:
@@ -63,6 +63,8 @@ test-suite LodeRunner-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
+      DeplacementSpec
+      EcranSpec
       Paths_LodeRunner
   autogen-modules:
       Paths_LodeRunner
