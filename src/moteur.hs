@@ -1,4 +1,6 @@
 import Environnement
+import Garde
+
 
 data Moteur = Moteur { 
     perso :: Coord, -- Coordonnées du personnage principal,
@@ -29,3 +31,32 @@ endGame m@(Moteur perso _ tresors _)
     |otherwise = m -- Sinon, on continue le jeu
 --Il faut ajouter la gestion de la defaite
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
+
+updateAllGardes :: Moteur -> Moteur
+updateAllGardes moteur@(Moteur _ _ _ Nothing) = moteur  -- Aucun environnement
+updateAllGardes moteur@(Moteur p g t (Just env@(Env ecran nbObjets objets emp))) =
+  case Map.lookup (OID 1) objets of
+    Just (Perso (Personnage _ cibleCoord)) ->
+      let -- Mise à jour des objets
+          (newObjets, newEmp) = Map.foldrWithKey
+            (\oid obj (accObj, accEmp) -> case obj of
+                Perso pers@(Personnage G _) ->
+                  let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+                      accObj' = Map.insert oid (Perso newPers) accObj
+                      oldCoord = getCoordPerso pers
+                      accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+                  in (accObj', accEmp')
+                _ -> (Map.insert oid obj accObj, accEmp)  -- On copie tel quel les autres objets
+            ) --fct anonyme qui s'applique à chaque objets
+            (Map.empty, Map.empty) --valeur de depart pour accumulateur
+            objets -- On applique la fonction à chaque objet de la map objets
+
+            newEnv = env { objets = newObjets, emplacements = newEmp }
+      --in let newEnv = env { objets = newObjets, emplacements = newEmp }
+      in moteur { environnement = Just newEnv }
+
+    _ -> moteur  -- Joueur introuvable
+
+-- Fonction utilitaire pour extraire la coordonnée d’un personnage
+getCoordPerso :: Personnage -> Coord
+getCoordPerso (Personnage _ c) = c
