@@ -1,5 +1,8 @@
 module Environnement where
 
+--Monad (Etat Ecran)
+--do dans Maybe ? 
+
 import Data.Map
 import qualified Data.Map as Map
 import Deplacement
@@ -56,31 +59,64 @@ prop_inv_env5 e = Map.foldrWithKey step True (emplacements e)
 prop_inv_final_env6::Environnement->Bool
 prop_inv_final_env6 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e
 
-{-data Environnement = Env {
-                    ecran::Ecran,
-                    nbObjets::Integer,
-                    objets:: Map ObjetID Objet,
-                    emplacements::Map Coord ObjetID 
-                    }
--}
-
 --initialise un environnement avec un écran de longueur et de largeur données 
 initEnv::Integer->Integer->Maybe Environnement
 initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
             |otherwise = Nothing
 
 
-{-ajouterObjet::Environnement->Objet-> 
+--vérifie que la case modifiée est bien dans l'écran de l'environnement
+prop_pre_modifierCase::Coord->Environnement->Bool
+prop_pre_modifierCase (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
+--fonction modifiant la case donnée
+modifierCase::Coord->Maybe Objet->Environnement->Environnement
+modifierCase coord obj env@(Env ecran nb objets empl) =case (objet_dans_case coord env) of
+                            Just(_) -> case obj of 
+                                      Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl))
+                                      Nothing -> case (Map.lookup coord empl) of
+                                                Just(oid) -> (Env ecran (nb) (Map.delete oid objets) (Map.delete coord empl))
+                                                Nothing -> env
+                            Nothing -> case obj of
+                                      Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl) )
+                                      Nothing -> env
 
-supprimerObjet::
+--vérifie que l'invariant des environnements est bien respecté après la méthode modifierCase
+prop_post_modifierCase::Coord->Maybe Objet->Environnement->Bool
+prop_post_modifierCase c o e = prop_inv_final_env6 (modifierCase c o e)
 
+--vérifie que la case auquelle on veut ajouter un objet est bien dans l'écran de l'environnement
+prop_pre_ajouterObjet1::Coord->Objet->Environnement->Bool
+prop_pre_ajouterObjet1 (C abs ord) _ env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
+--vérifie que la case donnée en entrée est bien vide
+prop_pre_ajouterObjet2::Coord->Objet->Environnement->Bool
+prop_pre_ajouterObjet2 c _ e = case (objet_dans_case c e) of
+                                Just(_) -> False
+                                Nothing -> True
 
--}
+--fonction qui ajouter un objet donné dans la case choisie
+ajouterObjet::Coord->Objet->Environnement->Environnement
+ajouterObjet coord obj env = modifierCase coord (Just obj) env
 
+--vérifie que l'invariant des environnements est bien respecté après la méthode ajouterObjet
+prop_post_ajouterObjet::Coord->Objet->Environnement->Bool
+prop_post_ajouterObjet c o e = prop_inv_final_env6 (ajouterObjet c o e)
 
+--vérifie que la case qu'on veut supprimer est bien dans l'écran de l'environnement
+prop_pre_supprimerObjet1::Coord->Environnement->Bool
+prop_pre_supprimerObjet1 (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
---Monad (Etat Ecran)
---do dans Maybe ? 
+--vérifie que la case qu'on veut supprimer n'est pas vide
+prop_pre_supprimerObjet2::Coord->Environnement->Bool
+prop_pre_supprimerObjet2 c env = case (objet_dans_case c env) of 
+                                Just(_) -> True
+                                Nothing -> False
 
+--fonction supprimant l'objet contenu dans la case donnée en argument
+supprimerObjet::Coord->Environnement->Environnement
+supprimerObjet c env = modifierCase c Nothing env
+
+--vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet
+prop_post_supprimerObjet::Coord->Objet->Environnement->Bool
+prop_post_supprimerObjet c o e = prop_inv_final_env6 (supprimerObjet c e)
