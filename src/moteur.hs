@@ -1,6 +1,13 @@
+module Moteur where
+
 import Environnement
 import Garde
+import Ecran
+import Deplacement
+import Data.Map(Map)
+import qualified Data.Map as Map
 
+import Graphics.Gloss.Interface.IO.Interact
 
 data Moteur = Moteur { 
     perso :: Coord, -- Coordonnées du personnage principal,
@@ -14,15 +21,15 @@ initMoteur = do
   let initPerso = (C 0 0) -- Coordonnées initiales du personnage principal
   let initGardes = [] -- Liste vide de gardes au départ
   let initTresors = [] -- Liste vide de trésors au départ
-  let initEnv = Env (Ecran 6 6 []) Map.empty Map.empty -- Environnement initial
-  return $ Moteur {perso = initPerso, gardes = initGardes, tresors = initTresors, environnement = (Just initEnv)}
+  let env1 = initEnv (toInteger 50) (toInteger 20) --(Ecran 6 6 []) Map.empty Map.empty -- Environnement initial
+  return $ Moteur {perso = initPerso, gardes = initGardes, tresors = initTresors, environnement = env1}--environnement = (Just initEnv)}
 
 
 update :: Float -> Moteur -> Moteur
 update _ m@(Moteur p g t e) = m -- Met à jour le moteur sans rien faire pour l'instant
 
 handleEvents :: Event -> Moteur -> Moteur
-handleEvents
+handleEvents _ m = m
 
 
 endGame :: Moteur -> Moteur
@@ -51,8 +58,8 @@ updateAllGardes moteur@(Moteur p g t (Just env@(Env ecran nbObjets objets emp)))
             (Map.empty, Map.empty) --valeur de depart pour accumulateur
             objets -- On applique la fonction à chaque objet de la map objets
 
-            newEnv = env { objets = newObjets, emplacements = newEmp }
-      --in let newEnv = env { objets = newObjets, emplacements = newEmp }
+            --newEnv = env { objets = newObjets, emplacements = newEmp }
+      in let newEnv = env { objets = newObjets, emplacements = newEmp }
       in moteur { environnement = Just newEnv }
 
     _ -> moteur  -- Joueur introuvable
