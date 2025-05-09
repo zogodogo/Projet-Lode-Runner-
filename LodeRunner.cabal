@@ -30,7 +30,6 @@ library
       Environnement
       Garde
       Keyboard
-      Moteur
   other-modules:
       Paths_LodeRunner
   autogen-modules:
