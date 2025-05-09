@@ -24,6 +24,19 @@ data Environnement = Env {
 objet_dans_case::Coord->Environnement->Maybe Objet
 objet_dans_case coord env = (Map.lookup coord (emplacements env))>>=(\oid->Map.lookup oid (objets env))
 
+--Renvoit le dictionnaire des personnages, avec en clé l'ID et en valeur le personnage.
+listePersonnage::Environnement->Map ObjetID Objet
+listePersonnage (Env _ _ obj _) = Map.filter aux obj
+                                            where aux objet = case objet of
+                                                            Tresor->False
+                                                            Perso _ -> True
+
+--Renvoit true si l'OID donné est bien celui d'un personnage
+boolPersonnage::ObjetID->Environnement->Bool
+boolPersonnage oid env = case (Map.lookup oid (listePersonnage env)) of
+                        Just(perso)->True
+                        Nothing->False
+
 --Vérifie si l'écran de l'environnement est valide
 prop_inv_env1::Environnement->Bool
 prop_inv_env1 e = (prop_inv_final_ecran4 (ecran e))
@@ -55,6 +68,15 @@ prop_inv_env5 e = Map.foldrWithKey step True (emplacements e)
                                                       _->True
                           step _ _ False = False
 
+--vérifie que les coordonnées des personnages dans objets correspondent bien à celles dans emplacements
+prop_inv_env6::Environnement->Bool
+prop_inv_env6 env = Map.foldrWithKey aux True (listePersonnage env)
+                        where aux oid (Perso (Personnage _ coord)) True = case (Map.lookup coord (emplacements env)) of
+                                                                    Just(oid2)->oid==oid2
+                                                                    Nothing->False
+                              aux _ _ False = False
+
+
 --Invariant final pour les environnements
 prop_inv_final_env6::Environnement->Bool
 prop_inv_final_env6 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e
@@ -73,7 +95,7 @@ prop_pre_modifierCase (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&
 modifierCase::Coord->Maybe Objet->Environnement->Environnement
 modifierCase coord obj env@(Env ecran nb objets empl) =case (objet_dans_case coord env) of
                             Just(_) -> case obj of 
-                                      Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl))
+                                      Just(o) -> let suppr = fromJust(Map.lookup coord empl)  in (Env ecran (nb+1) (Map.delete suppr (Map.insert (OID nb) o objets)) (Map.insert coord (OID nb) empl))
                                       Nothing -> case (Map.lookup coord empl) of
                                                 Just(oid) -> (Env ecran (nb) (Map.delete oid objets) (Map.delete coord empl))
                                                 Nothing -> env
@@ -118,5 +140,29 @@ supprimerObjet::Coord->Environnement->Environnement
 supprimerObjet c env = modifierCase c Nothing env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet
-prop_post_supprimerObjet::Coord->Objet->Environnement->Bool
-prop_post_supprimerObjet c o e = prop_inv_final_env6 (supprimerObjet c e)
+prop_post_supprimerObjet::Coord->Environnement->Bool
+prop_post_supprimerObjet c e = prop_inv_final_env6 (supprimerObjet c e)
+
+
+{-
+data Environnement = Env {
+                    ecran::Ecran,
+                    nbObjets::Integer,
+                    objets:: Map ObjetID Objet,
+                    emplacements::Map Coord ObjetID 
+                    }
+-}
+
+--Vérifie que l'objetID donné est bien celui d'un personnage
+prop_pre_depl_Env::(Personnage->Ecran->Personnage)->ObjetID->Environnement->Bool
+prop_pre_depl_Env _ oid env = boolPersonnage oid env
+
+--déplace le personnage correspondantt à l'objetID donné, avec le mouvement donné, si possible.
+aDeplEnv::(Personnage->Ecran->Personnage)->ObjetID->Environnement->Environnement
+aDeplEnv fct oid (Env ecran nb objets empl) = let Perso(perso) = fromJust(Map.lookup oid objets) in 
+                                            let Personnage _ ancCoord = perso in
+                                            let nvperso = fct perso ecran in
+                                            let Personnage _ nvCoord = nvperso in
+                                            Env ecran nb (Map.insert oid (Perso(nvperso)) objets) 
+                                            (if ancCoord==nvCoord then empl else (Map.delete ancCoord (Map.insert nvCoord oid empl)))
+
