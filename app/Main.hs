@@ -31,7 +31,7 @@ render (longueurEcran',largeurEcran') bloc m@(Moteur _ _ _ (Just (Env ecran@(Ecr
       let x = ((fromIntegral abs) * hauteurcase) - (longueurEcran / 2)
           y = ((fromIntegral ord) * longueurcase) - (largeurEcran / 2)
           picture = case caseType of
-            Vide -> color rose $ rectangleSolid hauteurcase longueurcase
+            Vide -> color black $ rectangleSolid hauteurcase longueurcase
             Plateforme -> color green $ rectangleSolid hauteurcase longueurcase
             Trou -> color blue $ rectangleSolid hauteurcase longueurcase
             Echelle -> color red $ rectangleSolid hauteurcase longueurcase

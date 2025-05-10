@@ -42,7 +42,6 @@ prop_inv_coord_ecran3 e = Map.foldrWithKey step True (cases e) where
 prop_inv_final_ecran4::Ecran->Bool
 prop_inv_final_ecran4 e = (prop_inv_ecran1 e)&&(prop_inv_coord_ecran2 e)&&(prop_inv_coord_ecran3 e) 
 
-
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
 creuse::Ecran->Coord->Ecran
 creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
@@ -56,7 +55,6 @@ prop_pre_creuse1 e c = case(Map.lookup c (cases e)) of
 --Post-condition de la fonction creuse
 prop_post_creuse1::Ecran->Coord->Ecran->Bool
 prop_post_creuse1 e c e' = (creuse e c) == e'
-
 
 --fonction qui à partir d'un écran et d'une coordonnée, renvoit ce même écran avec la case donnée rebouchée.
 rebouche::Ecran->Coord->Ecran

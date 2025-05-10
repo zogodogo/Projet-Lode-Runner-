@@ -19,6 +19,7 @@ data Environnement = Env {
                     objets:: Map ObjetID Objet,
                     emplacements::Map Coord ObjetID 
                     }
+ 
 
 --Renvoit l'objet dans la case donnée
 objet_dans_case::Coord->Environnement->Maybe Objet
@@ -34,7 +35,7 @@ listePersonnage (Env _ _ obj _) = Map.filter aux obj
 --Renvoit true si l'OID donné est bien celui d'un personnage
 boolPersonnage::ObjetID->Environnement->Bool
 boolPersonnage oid env = case (Map.lookup oid (listePersonnage env)) of
-                        Just(perso)->True
+                        Just(_)->True
                         Nothing->False
 
 --Vérifie si l'écran de l'environnement est valide
@@ -78,8 +79,8 @@ prop_inv_env6 env = Map.foldrWithKey aux True (listePersonnage env)
 
 
 --Invariant final pour les environnements
-prop_inv_final_env6::Environnement->Bool
-prop_inv_final_env6 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e
+prop_inv_final_env7::Environnement->Bool
+prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e && prop_inv_env6 e
 
 --initialise un environnement avec un écran de longueur et de largeur données 
 initEnv::Integer->Integer->Maybe Environnement
@@ -105,7 +106,7 @@ modifierCase coord obj env@(Env ecran nb objets empl) =case (objet_dans_case coo
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode modifierCase
 prop_post_modifierCase::Coord->Maybe Objet->Environnement->Bool
-prop_post_modifierCase c o e = prop_inv_final_env6 (modifierCase c o e)
+prop_post_modifierCase c o e = prop_inv_final_env7 (modifierCase c o e)
 
 --vérifie que la case auquelle on veut ajouter un objet est bien dans l'écran de l'environnement
 prop_pre_ajouterObjet1::Coord->Objet->Environnement->Bool
@@ -123,7 +124,7 @@ ajouterObjet coord obj env = modifierCase coord (Just obj) env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode ajouterObjet
 prop_post_ajouterObjet::Coord->Objet->Environnement->Bool
-prop_post_ajouterObjet c o e = prop_inv_final_env6 (ajouterObjet c o e)
+prop_post_ajouterObjet c o e = prop_inv_final_env7 (ajouterObjet c o e)
 
 --vérifie que la case qu'on veut supprimer est bien dans l'écran de l'environnement
 prop_pre_supprimerObjet1::Coord->Environnement->Bool
@@ -141,28 +142,19 @@ supprimerObjet c env = modifierCase c Nothing env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet
 prop_post_supprimerObjet::Coord->Environnement->Bool
-prop_post_supprimerObjet c e = prop_inv_final_env6 (supprimerObjet c e)
-
-
-{-
-data Environnement = Env {
-                    ecran::Ecran,
-                    nbObjets::Integer,
-                    objets:: Map ObjetID Objet,
-                    emplacements::Map Coord ObjetID 
-                    }
--}
+prop_post_supprimerObjet c e = prop_inv_final_env7 (supprimerObjet c e)
 
 --Vérifie que l'objetID donné est bien celui d'un personnage
-prop_pre_depl_Env::(Personnage->Ecran->Personnage)->ObjetID->Environnement->Bool
+prop_pre_depl_Env::Move->ObjetID->Environnement->Bool
 prop_pre_depl_Env _ oid env = boolPersonnage oid env
 
---déplace le personnage correspondantt à l'objetID donné, avec le mouvement donné, si possible.
-aDeplEnv::(Personnage->Ecran->Personnage)->ObjetID->Environnement->Environnement
-aDeplEnv fct oid (Env ecran nb objets empl) = let Perso(perso) = fromJust(Map.lookup oid objets) in 
+--déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
+deplEnv::Move->ObjetID->Environnement->Environnement
+deplEnv (Move fct) oid (Env ecran nb objets empl) = let Perso(perso) = fromJust(Map.lookup oid objets) in 
                                             let Personnage _ ancCoord = perso in
                                             let nvperso = fct perso ecran in
                                             let Personnage _ nvCoord = nvperso in
                                             Env ecran nb (Map.insert oid (Perso(nvperso)) objets) 
                                             (if ancCoord==nvCoord then empl else (Map.delete ancCoord (Map.insert nvCoord oid empl)))
+
 

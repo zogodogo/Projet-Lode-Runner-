@@ -1,11 +1,11 @@
 module Deplacement where
 
 import Ecran
-import Data.Map(Map)
 import qualified Data.Map as Map
 
 data TypePersonnage = J| G deriving(Eq)
 data Personnage = Personnage TypePersonnage Coord deriving(Eq)
+newtype Move = Move (Personnage->Ecran->Personnage)
 
 --Vérifie que le personnage soit bien possiblement dans un écran.
 prop_inv_personnage::Personnage->Bool

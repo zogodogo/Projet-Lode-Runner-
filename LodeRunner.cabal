@@ -29,7 +29,9 @@ library
       Ecran
       Environnement
       Garde
+      Joueur
       Keyboard
+      Moteur
   other-modules:
       Paths_LodeRunner
   autogen-modules:

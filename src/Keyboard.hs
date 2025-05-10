@@ -1,6 +1,4 @@
 module Keyboard where
-
-
 import Graphics.Gloss.Interface.IO.Interact
 
 import Data.Set (Set)
