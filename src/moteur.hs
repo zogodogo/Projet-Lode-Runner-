@@ -9,19 +9,37 @@ import qualified Data.Map as Map
 
 import Graphics.Gloss.Interface.IO.Interact
 
+
 data Moteur = Moteur { 
     perso :: Coord, -- Coordonnées du personnage principal,
     gardes :: [Coord],
     tresors :: [Coord],
     environnement :: Maybe Environnement
 }
+createBase :: Map Coord Case
+createCarte = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
+    where h = 20
+          l = 50
+
+createPlateforme :: Integer -> Integer -> Map Coord Case
+createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
+
+
+
 
 initMoteur :: IO Moteur
 initMoteur = do
-  let initPerso = (C 0 0) -- Coordonnées initiales du personnage principal
+  --let carte = Map.fromList (zip [(C 0 0), (C 11 10), (C 12 10),(C 13 10),(C 12 11)] [Plateforme, Plateforme, Echelle, Vide, Echelle]) -- Exemple de carte
+  let carte1 = Map.insert (C 15 0) Echelle createBase -- Exemple de carte
+  let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
+  let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
+  let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
+  let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
+  let initPerso = (C 10 11) -- Coordonnées initiales du personnage principal
   let initGardes = [] -- Liste vide de gardes au départ
   let initTresors = [] -- Liste vide de trésors au départ
-  let env1 = initEnv (toInteger 50) (toInteger 20) --(Ecran 6 6 []) Map.empty Map.empty -- Environnement initial
+  --let env1 = initEnv (toInteger 50) (toInteger 20) 
+  let env1 = initEnv (toInteger 50) (toInteger 20) initPerso initGardes initTresors carte -- Environnement initial
   return $ Moteur {perso = initPerso, gardes = initGardes, tresors = initTresors, environnement = env1}--environnement = (Just initEnv)}
 
 

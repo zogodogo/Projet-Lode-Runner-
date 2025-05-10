@@ -6,7 +6,7 @@ import Data.Set ()
 import qualified Data.Set as Set
 
 
-data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq)
+data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq, Show, Enum, Bounded)
 data Coord = C Integer Integer deriving (Eq)
 
 instance Ord Coord where
@@ -18,11 +18,15 @@ data Ecran = Ecran {
                     cases :: Map Coord Case
                     }deriving (Eq)
 
+--initialise un écran à partir d'une longueur et d'une largeur (nb de cases)
+-- initEcran::Integer->Integer->Maybe Ecran
+-- initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h `div` 2)],ord<-[0..(l `div` 2)]] [(C abs ord,Plateforme)|abs<-[(h `div` 2)..(h-1)],ord<-[(l `div` 2)..(l-2)]] )))
+--                 | otherwise = Nothing
 
---initialise un écran à partir d'une longueur et d'une largeur.
-initEcran::Integer->Integer->Maybe Ecran
-initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
-              | otherwise = Nothing
+--initialise un écran à partir d'une longueur et d'une largeur (nb de cases)
+initEcran::Integer->Integer->(Map Coord Case)->Maybe Ecran
+initEcran h l m | h>0&&l>0 = Just (Ecran h l m)--(Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
+                | otherwise = Nothing
 
 --Invariant vérifiant que la hauteur et la largeur sont plus grandes que 0.
 prop_inv_ecran1::Ecran->Bool

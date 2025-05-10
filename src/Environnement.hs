@@ -20,6 +20,34 @@ data Environnement = Env {
                     emplacements::Map Coord ObjetID 
                     }
  
+--initialise un environnement avec un écran de longueur et de largeur données 
+--initEnv::Integer->Integer->Maybe Environnement
+-- initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
+--             |otherwise = Nothing
+
+
+initEnv::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
+initEnv h l coordPerso listeGarde listeTresor carte= 
+    Just(
+        Env (fromJust (initEcran h l carte)) 
+        (toInteger ((length listeGarde)+(length listeTresor)+1))
+        (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
+        (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
+    )
+ 
+ 
+coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
+coordToGarde [] _ = Map.empty
+coordToGarde (c:cs) x = Map.insert (OID x) (Perso (Personnage G c)) (coordToGarde cs (x+1))
+
+coordToTresor:: [Coord]-> Integer ->(Map ObjetID Objet)
+coordToTresor [] _ = Map.empty
+coordToTresor (c:cs) x = Map.insert (OID x) Tresor (coordToTresor cs (x+1))
+
+coordToEmp :: [Coord]->Integer->(Map Coord ObjetID)
+coordToEmp [] _ = Map.empty
+coordToEmp (c:cs) x = Map.insert c (OID x) (coordToEmp cs (x+1))
+
 
 --Renvoit l'objet dans la case donnée
 objet_dans_case::Coord->Environnement->Maybe Objet
@@ -81,11 +109,6 @@ prop_inv_env6 env = Map.foldrWithKey aux True (listePersonnage env)
 --Invariant final pour les environnements
 prop_inv_final_env7::Environnement->Bool
 prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e && prop_inv_env6 e
-
---initialise un environnement avec un écran de longueur et de largeur données 
-initEnv::Integer->Integer->Maybe Environnement
-initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
-            |otherwise = Nothing
 
 
 --vérifie que la case modifiée est bien dans l'écran de l'environnement

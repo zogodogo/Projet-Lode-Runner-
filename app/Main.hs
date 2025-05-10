@@ -22,9 +22,9 @@ render :: (Int,Int)->Picture -> Moteur -> Picture
 render (longueurEcran',largeurEcran') bloc m@(Moteur _ _ _ (Just (Env ecran@(Ecran h l cases) _ _ _))) =
   let longueurEcran = fromIntegral(longueurEcran') in
   let largeurEcran = fromIntegral(largeurEcran') in 
-  let hauteurcase = 200 in
-  let longueurcase = 200 in
-  Map.foldrWithKey (drawPicture hauteurcase longueurcase largeurEcran longueurEcran) bloc cases
+  let hauteurcase = 40 in
+  let longueurcase = 40 in
+  Map.foldrWithKey (drawPicture hauteurcase longueurcase largeurEcran longueurEcran) Blank cases
   where
     drawPicture :: Float -> Float -> Float -> Float -> Coord -> Case -> Picture -> Picture
     drawPicture hauteurcase longueurcase largeurEcran longueurEcran (C abs ord) caseType acc =
@@ -38,14 +38,6 @@ render (longueurEcran',largeurEcran') bloc m@(Moteur _ _ _ (Just (Env ecran@(Ecr
             Rail -> color yellow $ rectangleSolid hauteurcase longueurcase
             Metal -> color rose $ rectangleSolid hauteurcase longueurcase
       in acc <> Translate x y picture
-  
-  --(Translate ((-1920 /2)+ 51)  ((-1200/2)+51)(rectangleWire 100 100) )
-
--- handleEvents :: Event -> GameControl -> GameControl
--- handleEvents ev gc = gc
-
--- update :: Float -> GameControl -> GameControl
--- update f gc = gc
 
 
 
@@ -57,12 +49,8 @@ main = do
   putStrLn  (show tailleEcran)
 
   initGame <- initMoteur --tailleEcran--initEcran 10 10
-  play (InWindow "Ecran" (640,400) (0,0))
+  play (InWindow "Ecran" (640, 480) (50, 10))
        white
        60 
        initGame
-       (render tailleEcran perso) handleEvents update
-
-
-
-                                                                      
+       (render (640,480){-tailleEcran-} perso) handleEvents update
