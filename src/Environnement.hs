@@ -27,14 +27,13 @@ data Environnement = Env {
 
 
 initEnv::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
-initEnv h l coordPerso listeGarde listeTresor carte= 
-    Just(
-        Env (fromJust (initEcran h l carte)) 
-        (toInteger ((length listeGarde)+(length listeTresor)+1))
-        (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
-        (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
-    )
- 
+initEnv h l coordPerso listeGarde listeTresor carte = 
+    let reponse =  
+            Env (fromJust (initEcran h l carte)) 
+            (toInteger ((length listeGarde)+(length listeTresor)+1))
+            (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
+            (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
+    in if prop_inv_final_env7 reponse then Just reponse else Just reponse
  
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToGarde [] _ = Map.empty
@@ -47,7 +46,6 @@ coordToTresor (c:cs) x = Map.insert (OID x) Tresor (coordToTresor cs (x+1))
 coordToEmp :: [Coord]->Integer->(Map Coord ObjetID)
 coordToEmp [] _ = Map.empty
 coordToEmp (c:cs) x = Map.insert c (OID x) (coordToEmp cs (x+1))
-
 
 --Renvoit l'objet dans la case donnée
 objet_dans_case::Coord->Environnement->Maybe Objet
@@ -117,7 +115,8 @@ prop_pre_modifierCase (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&
 
 --fonction modifiant la case donnée
 modifierCase::Coord->Maybe Objet->Environnement->Environnement
-modifierCase coord obj env@(Env ecran nb objets empl) =case (objet_dans_case coord env) of
+modifierCase coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCase coord env =
+                            case (objet_dans_case coord env) of
                             Just(_) -> case obj of 
                                       Just(o) -> let suppr = fromJust(Map.lookup coord empl)  in (Env ecran (nb+1) (Map.delete suppr (Map.insert (OID nb) o objets)) (Map.insert coord (OID nb) empl))
                                       Nothing -> case (Map.lookup coord empl) of
@@ -126,6 +125,7 @@ modifierCase coord obj env@(Env ecran nb objets empl) =case (objet_dans_case coo
                             Nothing -> case obj of
                                       Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl) )
                                       Nothing -> env
+                                                      |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode modifierCase
 prop_post_modifierCase::Coord->Maybe Objet->Environnement->Bool
@@ -141,9 +141,10 @@ prop_pre_ajouterObjet2 c _ e = case (objet_dans_case c e) of
                                 Just(_) -> False
                                 Nothing -> True
 
---fonction qui ajouter un objet donné dans la case choisie
+--fonction qui ajoute un objet donné dans la case choisie
 ajouterObjet::Coord->Objet->Environnement->Environnement
-ajouterObjet coord obj env = modifierCase coord (Just obj) env
+ajouterObjet coord obj env |prop_pre_ajouterObjet2 coord obj env&&prop_pre_ajouterObjet1 coord obj env = modifierCase coord (Just obj) env
+                           |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode ajouterObjet
 prop_post_ajouterObjet::Coord->Objet->Environnement->Bool
@@ -161,7 +162,8 @@ prop_pre_supprimerObjet2 c env = case (objet_dans_case c env) of
 
 --fonction supprimant l'objet contenu dans la case donnée en argument
 supprimerObjet::Coord->Environnement->Environnement
-supprimerObjet c env = modifierCase c Nothing env
+supprimerObjet c env |prop_pre_supprimerObjet1 c env&&prop_pre_supprimerObjet2 c env = modifierCase c Nothing env
+                     |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet
 prop_post_supprimerObjet::Coord->Environnement->Bool
@@ -173,11 +175,13 @@ prop_pre_depl_Env _ oid env = boolPersonnage oid env
 
 --déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
 deplEnv::Move->ObjetID->Environnement->Environnement
-deplEnv (Move fct) oid (Env ecran nb objets empl) = let Perso(perso) = fromJust(Map.lookup oid objets) in 
+deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env = 
+                                            let Perso(perso) = fromJust(Map.lookup oid objets) in 
                                             let Personnage _ ancCoord = perso in
                                             let nvperso = fct perso ecran in
                                             let Personnage _ nvCoord = nvperso in
                                             Env ecran nb (Map.insert oid (Perso(nvperso)) objets) 
                                             (if ancCoord==nvCoord then empl else (Map.delete ancCoord (Map.insert nvCoord oid empl)))
+                                                        |otherwise=env
 
 

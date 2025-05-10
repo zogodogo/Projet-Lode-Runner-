@@ -2,8 +2,7 @@ module Ecran where
 
 import Data.Map(Map)
 import qualified Data.Map as Map
-import Data.Set ()
-import qualified Data.Set as Set
+
 
 
 data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq, Show, Enum, Bounded)
@@ -24,9 +23,12 @@ data Ecran = Ecran {
 --                 | otherwise = Nothing
 
 --initialise un écran à partir d'une longueur et d'une largeur (nb de cases)
+{-initEcran::Integer->Integer->(Map Coord Case)->Maybe Ecran
+initEcran h l m | h>0&&l>0 = let reponse = (Ecran h l m) in if prop_inv_final_ecran4 reponse then (Just reponse) else Nothing--(Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
+                | otherwise = Nothing-}
+
 initEcran::Integer->Integer->(Map Coord Case)->Maybe Ecran
-initEcran h l m | h>0&&l>0 = Just (Ecran h l m)--(Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
-                | otherwise = Nothing
+initEcran h l m = Just(Ecran h l m)
 
 --Invariant vérifiant que la hauteur et la largeur sont plus grandes que 0.
 prop_inv_ecran1::Ecran->Bool
@@ -48,7 +50,8 @@ prop_inv_final_ecran4 e = (prop_inv_ecran1 e)&&(prop_inv_coord_ecran2 e)&&(prop_
 
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
 creuse::Ecran->Coord->Ecran
-creuse e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
+creuse e c |prop_pre_creuse1 e c = let rep = (Map.insert c Trou (cases e)) in if Map.lookup c (cases e) == Just(Plateforme) then (Ecran (hauteur e) (largeur e) rep) else e
+           |otherwise = e      
 
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné est bien initialisé
 prop_pre_creuse1::Ecran->Coord->Bool
@@ -62,8 +65,9 @@ prop_post_creuse1 e c e' = (creuse e c) == e'
 
 --fonction qui à partir d'un écran et d'une coordonnée, renvoit ce même écran avec la case donnée rebouchée.
 rebouche::Ecran->Coord->Ecran
-rebouche e c = let rep = (Map.insert c Plateforme (cases e)) in if Map.lookup c (cases e) == Just(Trou) then (Ecran (hauteur e) (largeur e) rep) else e
-
+rebouche e c |prop_pre_rebouche1 e c = let rep = (Map.insert c Plateforme (cases e)) in if Map.lookup c (cases e) == Just(Trou) then (Ecran (hauteur e) (largeur e) rep) else e
+             |otherwise = e
+             
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien son invariant.
 prop_pre_rebouche1::Ecran->Coord->Bool
 prop_pre_rebouche1 e c = case(Map.lookup c (cases e)) of

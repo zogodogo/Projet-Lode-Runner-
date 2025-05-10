@@ -17,9 +17,9 @@ data Moteur = Moteur {
     environnement :: Maybe Environnement
 }
 createBase :: Map Coord Case
-createCarte = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
-    where h = 20
-          l = 50
+createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
+    where h = 50
+          l = 20
 
 createPlateforme :: Integer -> Integer -> Map Coord Case
 createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]

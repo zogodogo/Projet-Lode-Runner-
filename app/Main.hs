@@ -54,3 +54,4 @@ main = do
        60 
        initGame
        (render (640,480){-tailleEcran-} perso) handleEvents update
+

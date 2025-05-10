@@ -7,7 +7,6 @@ import Ecran
 data Action = Mouvement Move | Creuse Direction
 data Direction = Gauche | Droite
 
-
 --vérifie que l'invariant de la fonction creuse est bien respecté
 prop_pre_creuseAGauche1::ObjetID->Environnement->Bool
 prop_pre_creuseAGauche1 oid env = case (Map.lookup oid (objets env)) of
@@ -17,7 +16,7 @@ prop_pre_creuseAGauche1 oid env = case (Map.lookup oid (objets env)) of
 
 --Creuse à la gauche du personnage donné si possible
 creuseAGaucheEnv::ObjetID->Environnement->Environnement
-creuseAGaucheEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objets) of
+creuseAGaucheEnv oid env@(Env ecran nb objets empl) |prop_pre_creuseAGauche1 oid env = case (Map.lookup oid objets) of
                                                 Just (Perso(Personnage _ (C abs ord)))->case (Map.lookup (C (abs-1) ord) (cases ecran)) of
                                                                                             Just(case1)-> if case1==Plateforme||case1==Metal then env 
                                                                                             else 
@@ -26,6 +25,7 @@ creuseAGaucheEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objet
                                                                                                 Just(c) -> if c==Plateforme||c==Metal then reponse else case (Map.lookup (C (abs) (ord-1)) empl) of
                                                                                                                                                     Just(oid2)-> if (boolPersonnage oid2 env) then reponse else env
                                                                                                                                                     Nothing-> env 
+                                                    |otherwise = env                                                                               
 
 
 --Creuse à la droite du personnage donné si possible
