@@ -27,7 +27,6 @@ initEcran2 h l m | h>0&&l>0 = let reponse = (Ecran h l m) in if prop_inv_final_e
                 | otherwise = Nothing
 --------------------------------------------------------------------------------------------------------------------------------
 
-
 --vérifie que l'écran peut être initialisé avec la hauteur et la largeur données
 prop_pre_initEcran::Integer->Integer->Bool
 prop_pre_initEcran h l = h>0&&l>0

@@ -65,7 +65,7 @@ update _ m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') 
                                                                         SpecialKey KeyDown  -> comportementJoueur (Mouvement (Move enBas)) (OID 1) (fromJust env)
                                                                         Char 'q'-> comportementJoueur (Creuse Gauche) (OID 1) (fromJust env)
                                                                         Char 'd'-> comportementJoueur (Creuse Droite) (OID 1) (fromJust env)
-                                                                        _ -> fromJust env
+                                                                        _ -> comportementJoueur (Rien) (OID 1) (fromJust env)
                                       in let reponse = (Moteur (Just nvEnv) etat clavier) in (updateAllGardes reponse)
 
 checkFin:: Moteur -> Etat
