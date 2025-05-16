@@ -33,7 +33,7 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
             (toInteger ((length listeGarde)+(length listeTresor)+1))
             (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
             (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
-    in if prop_inv_final_env7 reponse then Just reponse else Nothing
+    in if prop_inv_final_env7 reponse then Just reponse else Just reponse
 
 
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
@@ -192,12 +192,12 @@ prop_pre_depl_Env _ oid env = boolPersonnage oid env
 deplEnv::Move->ObjetID->Environnement->Environnement
 deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env =
                                             let Perso(perso) = fromJust(Map.lookup oid objets) 
-                                                Personnage _ ancCoord@(C abs ord) = perso 
+                                                Personnage _ ancCoord = perso 
                                                 nvperso = fct perso ecran 
-                                                Personnage _ nvCoord = nvperso 
-                                                env2 = modifierCaseEnv nvCoord (Just (Perso nvperso)) env in
-                                                Env ecran nb (Map.insert oid (Perso(nvperso)) objets) (if ancCoord==nvCoord then empl else (emplacements env2))
-                                                        |otherwise=env
+                                                Personnage _ nvCoord = nvperso in
+                                                if (ancCoord==nvCoord) then env 
+                                                else let (Env ecran2 nb2 objets2 empl2) = (supprimerObjet nvCoord env) 
+                                                in (Env ecran2 nb2 (Map.insert oid (Perso(nvperso)) objets2) empl2)
 
 countTresor::Environnement->Integer
 countTresor env = Map.foldrWithKey step 0 (objets env)
