@@ -51,6 +51,8 @@ initMoteur = do
 
 
 handleEvents :: Event -> Moteur -> Moteur
+handleEvents (EventKey (Char 'q') Down _ _) m@(Moteur (Just env) etat clavier) = m { env = Just (comportementJoueur (Creuse Gauche) (OID 1) env) }
+handleEvents (EventKey (Char 'd') Down _ _) m@(Moteur (Just env) etat clavier) = m { env = Just (comportementJoueur (Creuse Droite) (OID 1) env) }
 handleEvents (EventKey touche Down _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.insert touche clavier}
 handleEvents (EventKey touche Up _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.delete touche clavier}
 handleEvents _ m = m
@@ -63,8 +65,6 @@ update _ m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') 
                                                                         SpecialKey KeyRight -> comportementJoueur (Mouvement (Move aDroite)) (OID 1) (fromJust env)
                                                                         SpecialKey KeyUp    -> comportementJoueur (Mouvement (Move enHaut)) (OID 1) (fromJust env)
                                                                         SpecialKey KeyDown  -> comportementJoueur (Mouvement (Move enBas)) (OID 1) (fromJust env)
-                                                                        Char 'q'-> comportementJoueur (Creuse Gauche) (OID 1) (fromJust env)
-                                                                        Char 'd'-> comportementJoueur (Creuse Droite) (OID 1) (fromJust env)
                                                                         _ -> comportementJoueur (Rien) (OID 1) (fromJust env)
                                       in let reponse = (Moteur (Just nvEnv) etat clavier) in (updateAllGardes reponse)
 
