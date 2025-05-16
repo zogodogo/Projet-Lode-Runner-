@@ -55,7 +55,7 @@ tombeJoueurEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objets)
                                                                                                         Nothing-> (reponse,True)
 
 
---fonction donnant un tour d'un joueur
+--fonction donnant un tour du joueur
 comportementJoueur::Action->ObjetID->Environnement->Environnement
 comportementJoueur action oid env =  let (apresTombe,tomber) = tombeJoueurEnv oid env in
                                      let nvEnv = if tomber then apresTombe else 

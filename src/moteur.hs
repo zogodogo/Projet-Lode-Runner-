@@ -9,22 +9,35 @@ import qualified Data.Map as Map
 
 import Graphics.Gloss.Interface.IO.Interact
 
+data Etat = Victoire|Defaite|EnCours
 
-data Moteur = Moteur { 
-    perso :: Coord, -- Coordonnées du personnage principal,
-    gardes :: [Coord],
-    tresors :: [Coord],
-    environnement :: Maybe Environnement
+data Moteur = Moteur {
+  env::Maybe Environnement,
+  etat::Etat
 }
+
+{-
+moteurInitial::Coord->[Coord]->[Coord]->IO Moteur
+moteurInitial cperso cgardes ctresors = do
+    let cperso = [] in
+    let carte1 = Map.insert (C 15 0) Echelle createBase -- Exemple de carte
+    let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
+    let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
+    let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
+    let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
+    let environnement = initEnv2 32 18 cperso cgardes ctresors carte
+    return (Moteur environnement EnCours)
+-}
+
+--fonction créant une matrice ayant en bas une plateforme.
 createBase :: Map Coord Case
 createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
-    where h = 50
-          l = 20
+    where h = 32 --50
+          l = 18 --20 ou 10
+
 
 createPlateforme :: Integer -> Integer -> Map Coord Case
 createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
-
-
 
 
 initMoteur :: IO Moteur
@@ -35,31 +48,29 @@ initMoteur = do
   let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
   let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
   let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-  let initPerso = (C 10 11) -- Coordonnées initiales du personnage principal
-  let initGardes = [] -- Liste vide de gardes au départ
-  let initTresors = [] -- Liste vide de trésors au départ
+  let cperso = (C 10 11) -- Coordonnées initiales du personnage principal
+  let cgardes = [] -- Liste vide de gardes au départ
+  let ctresors = [] -- Liste vide de trésors au départ
   --let env1 = initEnv (toInteger 50) (toInteger 20) 
-  let env1 = initEnv (toInteger 50) (toInteger 20) initPerso initGardes initTresors carte -- Environnement initial
-  return $ Moteur {perso = initPerso, gardes = initGardes, tresors = initTresors, environnement = env1}--environnement = (Just initEnv)}
+  let environnement = initEnv2 32 18 cperso cgardes ctresors carte
+  return (Moteur environnement EnCours)
 
-
-update :: Float -> Moteur -> Moteur
-update _ m@(Moteur p g t e) = m -- Met à jour le moteur sans rien faire pour l'instant
 
 handleEvents :: Event -> Moteur -> Moteur
 handleEvents _ m = m
 
+update :: Float -> Moteur -> Moteur
+update _ m = m -- Met à jour le moteur sans rien faire pour l'instant
+
 
 endGame :: Moteur -> Moteur
-endGame m@(Moteur perso _ tresors _)
-    |length tresors == 0 = m {environnement = Nothing}  -- Si tous les trésors sont ramassés, on termine le jeu
-    |otherwise = m -- Sinon, on continue le jeu
+endGame m = m
 --Il faut ajouter la gestion de la defaite
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
 
 updateAllGardes :: Moteur -> Moteur
-updateAllGardes moteur@(Moteur _ _ _ Nothing) = moteur  -- Aucun environnement
-updateAllGardes moteur@(Moteur p g t (Just env@(Env ecran nbObjets objets emp))) =
+updateAllGardes moteur@(Moteur Nothing _) = moteur  -- Aucun environnement
+updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _) =
   case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
       let -- Mise à jour des objets
@@ -78,7 +89,7 @@ updateAllGardes moteur@(Moteur p g t (Just env@(Env ecran nbObjets objets emp)))
 
             --newEnv = env { objets = newObjets, emplacements = newEmp }
       in let newEnv = env { objets = newObjets, emplacements = newEmp }
-      in moteur { environnement = Just newEnv }
+      in moteur { env = Just newEnv }
 
     _ -> moteur  -- Joueur introuvable
 

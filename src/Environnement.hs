@@ -2,7 +2,6 @@ module Environnement where
 
 --Monad (Etat Ecran)
 --do dans Maybe ? 
-
 import Data.Map
 import qualified Data.Map as Map
 import Deplacement
@@ -10,7 +9,6 @@ import Ecran
 import Data.Maybe(fromJust)
 
 data Objet = Perso Personnage | Tresor 
-
 newtype ObjetID = OID Integer deriving(Eq,Ord)
 
 data Environnement = Env {
@@ -21,20 +19,24 @@ data Environnement = Env {
                     }
  
 --initialise un environnement avec un écran de longueur et de largeur données 
---initEnv::Integer->Integer->Maybe Environnement
--- initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
---             |otherwise = Nothing
+initEnv::Integer->Integer->Maybe Environnement
+initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
+            |otherwise = Nothing
+
+--modifierCaseEcranEnv::
 
 
-initEnv::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
-initEnv h l coordPerso listeGarde listeTresor carte = 
+initEnv2::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
+initEnv2 h l coordPerso listeGarde listeTresor carte = 
     let reponse =  
-            Env (fromJust (initEcran h l carte)) 
+            Env (fromJust (initEcran2 h l carte))
             (toInteger ((length listeGarde)+(length listeTresor)+1))
             (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
             (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
     in if prop_inv_final_env7 reponse then Just reponse else Just reponse
- 
+
+
+
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToGarde [] _ = Map.empty
 coordToGarde (c:cs) x = Map.insert (OID x) (Perso (Personnage G c)) (coordToGarde cs (x+1))
@@ -110,12 +112,12 @@ prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e &&
 
 
 --vérifie que la case modifiée est bien dans l'écran de l'environnement
-prop_pre_modifierCase::Coord->Environnement->Bool
-prop_pre_modifierCase (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
+prop_pre_modifierCaseEnv::Coord->Environnement->Bool
+prop_pre_modifierCaseEnv (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
 --fonction modifiant la case donnée
-modifierCase::Coord->Maybe Objet->Environnement->Environnement
-modifierCase coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCase coord env =
+modifierCaseEnv::Coord->Maybe Objet->Environnement->Environnement
+modifierCaseEnv coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCaseEnv coord env =
                             case (objet_dans_case coord env) of
                             Just(_) -> case obj of 
                                       Just(o) -> let suppr = fromJust(Map.lookup coord empl)  in (Env ecran (nb+1) (Map.delete suppr (Map.insert (OID nb) o objets)) (Map.insert coord (OID nb) empl))
@@ -127,9 +129,12 @@ modifierCase coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCase co
                                       Nothing -> env
                                                       |otherwise = env
 
---vérifie que l'invariant des environnements est bien respecté après la méthode modifierCase
-prop_post_modifierCase::Coord->Maybe Objet->Environnement->Bool
-prop_post_modifierCase c o e = prop_inv_final_env7 (modifierCase c o e)
+
+
+
+--vérifie que l'invariant des environnements est bien respecté après la méthode modifierCaseEnv
+prop_post_modifierCaseEnv::Coord->Maybe Objet->Environnement->Bool
+prop_post_modifierCaseEnv c o e = prop_inv_final_env7 (modifierCaseEnv c o e)
 
 --vérifie que la case auquelle on veut ajouter un objet est bien dans l'écran de l'environnement
 prop_pre_ajouterObjet1::Coord->Objet->Environnement->Bool
@@ -143,7 +148,7 @@ prop_pre_ajouterObjet2 c _ e = case (objet_dans_case c e) of
 
 --fonction qui ajoute un objet donné dans la case choisie
 ajouterObjet::Coord->Objet->Environnement->Environnement
-ajouterObjet coord obj env |prop_pre_ajouterObjet2 coord obj env&&prop_pre_ajouterObjet1 coord obj env = modifierCase coord (Just obj) env
+ajouterObjet coord obj env |prop_pre_ajouterObjet2 coord obj env&&prop_pre_ajouterObjet1 coord obj env = modifierCaseEnv coord (Just obj) env
                            |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode ajouterObjet
@@ -162,7 +167,7 @@ prop_pre_supprimerObjet2 c env = case (objet_dans_case c env) of
 
 --fonction supprimant l'objet contenu dans la case donnée en argument
 supprimerObjet::Coord->Environnement->Environnement
-supprimerObjet c env |prop_pre_supprimerObjet1 c env&&prop_pre_supprimerObjet2 c env = modifierCase c Nothing env
+supprimerObjet c env |prop_pre_supprimerObjet1 c env&&prop_pre_supprimerObjet2 c env = modifierCaseEnv c Nothing env
                      |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet

@@ -47,9 +47,6 @@ aGauche pers@(Personnage _ (C abs ord)) e | prop_pre_aGauche pers e =
                                                                                 Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs-1) ord) pers else pers
                                         |otherwise = pers
 
---post-condition de la fonction aGauche
-prop_post_aGauche::Personnage->Ecran->Personnage->Bool
-prop_post_aGauche p e p'= aGauche p e == p'
 
 --Vérifie si le personnage n'est pas dans une plateforme ou dans du métal, et bien dans l'écran.
 prop_pre_aDroite::Personnage->Ecran->Bool

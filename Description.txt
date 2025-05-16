@@ -27,3 +27,4 @@ Quand on veut faire par exemple appliquer une fonction sans contexte sur 2 élé
 -Traversable:: (a->Maybe b)->[a]->Maybe [b] => traverse + sequenceA
 -Applicative=>Monad : (>>=)::m a -> (a -> m b) -> m b => Combiner des fonctions dans un contexte
 
+
