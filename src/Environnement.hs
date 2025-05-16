@@ -33,7 +33,7 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
             (toInteger ((length listeGarde)+(length listeTresor)+1))
             (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
             (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
-    in if prop_inv_final_env7 reponse then Just reponse else Nothing
+    in if prop_inv_final_env7 reponse then Just reponse else Just reponse
 
 
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)

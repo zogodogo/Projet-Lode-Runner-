@@ -18,28 +18,6 @@ import qualified Data.Map as Map
 import Data.Maybe (fromJust)
 
 
-
--- render :: (Int,Int) -> Picture -> Picture -> Moteur -> Picture
--- render (longueurEcran',largeurEcran') perso gardes m@(Moteur (Just (Env ecran@(Ecran h l cases) _ _ _)) _) =
---   let longueurEcran = fromIntegral(longueurEcran') in
---   let largeurEcran = fromIntegral(largeurEcran') in
---   let hauteurcase = 60 in
---   let longueurcase = 60 in
---   Map.foldrWithKey (drawPicture hauteurcase longueurcase largeurEcran longueurEcran) Blank cases
---   where
---     drawPicture :: Float -> Float -> Float -> Float -> Coord -> Case -> Picture -> Picture
---     drawPicture hauteurcase longueurcase largeurEcran longueurEcran (C abs ord) caseType acc =
---       let x = ((fromIntegral abs) * hauteurcase) - (longueurEcran / 2)
---           y = ((fromIntegral ord) * longueurcase) - (largeurEcran / 2)
---           picture = case caseType of
---             Vide -> color black $ rectangleSolid hauteurcase longueurcase
---             Plateforme -> color green $ rectangleSolid hauteurcase longueurcase
---             Trou -> color blue $ rectangleSolid hauteurcase longueurcase
---             Echelle -> color red $ rectangleSolid hauteurcase longueurcase
---             Rail -> color yellow $ rectangleSolid hauteurcase longueurcase
---             Metal -> color rose $ rectangleSolid hauteurcase longueurcase
---       in acc <> Translate x y picture
-
 render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
 render (longueurEcran', largeurEcran') perso garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _ _) =
   let longueurEcran = fromIntegral longueurEcran'
@@ -98,6 +76,6 @@ main = do
   initGame <- initMoteur --tailleEcran--initEcran 10 10
   play (InWindow "Ecran" (640, 480) (50, 10))
        white
-       2 
+       3
        initGame
        (render (640,480) perso garde tresor) handleEvents update
