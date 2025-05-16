@@ -16,19 +16,6 @@ data Moteur = Moteur {
   etat::Etat
 }
 
-{-
-moteurInitial::Coord->[Coord]->[Coord]->IO Moteur
-moteurInitial cperso cgardes ctresors = do
-    let cperso = [] in
-    let carte1 = Map.insert (C 15 0) Echelle createBase -- Exemple de carte
-    let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
-    let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
-    let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
-    let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-    let environnement = initEnv2 32 18 cperso cgardes ctresors carte
-    return (Moteur environnement EnCours)
--}
-
 --fonction créant une matrice ayant en bas une plateforme.
 createBase :: Map Coord Case
 createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
@@ -48,8 +35,8 @@ initMoteur = do
   let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
   let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
   let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-  let cperso = (C 10 11) -- Coordonnées initiales du personnage principal
-  let cgardes = [] -- Liste vide de gardes au départ
+  let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
+  let cgardes = [(C 2 11), (C 13 4)] -- Liste vide de gardes au départ
   let ctresors = [] -- Liste vide de trésors au départ
   --let env1 = initEnv (toInteger 50) (toInteger 20) 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
@@ -60,12 +47,47 @@ handleEvents :: Event -> Moteur -> Moteur
 handleEvents _ m = m
 
 update :: Float -> Moteur -> Moteur
-update _ m = m -- Met à jour le moteur sans rien faire pour l'instant
+update _ m =  updateAllGardes m-- Met à jour le moteur sans rien faire pour l'instant
 
+checkFin:: Moteur -> Etat
+checkFin moteur@(Moteur Nothing _) = Defaite
+checkFin (Moteur (Just env) _) = if ((countTresor env) == 0) then Victoire else EnCours
 
 endGame :: Moteur -> Moteur
-endGame m = m
+endGame m = m { etat = checkFin m } -- Met à jour l'état du moteur
+
 --Il faut ajouter la gestion de la defaite
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
 
 
+updateAllGardes :: Moteur -> Moteur
+updateAllGardes moteur@(Moteur Nothing _) = moteur
+updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _) =
+  case Map.lookup (OID 1) objets of
+    Just (Perso (Personnage _ cibleCoord)) ->
+      let -- Mise à jour des objets
+          (newObjets, newEmp) = Map.foldrWithKey
+            (\oid obj (accObj, accEmp) -> case obj of
+                Perso pers@(Personnage G _) ->
+                  let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+                      accObj' = Map.insert oid (Perso newPers) accObj
+                      oldCoord = getCoordPerso pers
+                      accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+                  in (accObj', accEmp')
+                Perso pers ->
+                  let coord = getCoordPerso pers
+                  in (Map.insert oid obj accObj, Map.insert coord oid accEmp)  -- On copie tel quel les autres objets
+                Tresor -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
+            ) --fct anonyme qui s'applique à chaque objets
+            (Map.empty, Map.empty) --valeur de depart pour accumulateur
+            objets -- On applique la fonction à chaque objet de la map objets
+
+            --newEnv = env { objets = newObjets, emplacements = newEmp }
+      in let newEnv = env { objets = newObjets, emplacements = newEmp }
+      in moteur { env = Just newEnv }
+
+    _ -> moteur  -- Joueur introuvable
+
+-- Fonction utilitaire pour extraire la coordonnée d’un personnage
+getCoordPerso :: Personnage -> Coord
+getCoordPerso (Personnage _ c) = c

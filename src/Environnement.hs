@@ -191,31 +191,7 @@ deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid
 
 
 
-updateAllGardes :: Moteur -> Moteur
-updateAllGardes moteur@(Moteur Nothing _) = moteur  -- Aucun environnement
-updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _) =
-  case Map.lookup (OID 1) objets of
-    Just (Perso (Personnage _ cibleCoord)) ->
-      let -- Mise à jour des objets
-          (newObjets, newEmp) = Map.foldrWithKey
-            (\oid obj (accObj, accEmp) -> case obj of
-                Perso pers@(Personnage G _) ->
-                  let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
-                      accObj' = Map.insert oid (Perso newPers) accObj
-                      oldCoord = getCoordPerso pers
-                      accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
-                  in (accObj', accEmp')
-                _ -> (Map.insert oid obj accObj, accEmp)  -- On copie tel quel les autres objets
-            ) --fct anonyme qui s'applique à chaque objets
-            (Map.empty, Map.empty) --valeur de depart pour accumulateur
-            objets -- On applique la fonction à chaque objet de la map objets
-
-            --newEnv = env { objets = newObjets, emplacements = newEmp }
-      in let newEnv = env { objets = newObjets, emplacements = newEmp }
-      in moteur { env = Just newEnv }
-
-    _ -> moteur  -- Joueur introuvable
-
--- Fonction utilitaire pour extraire la coordonnée d’un personnage
-getCoordPerso :: Personnage -> Coord
-getCoordPerso (Personnage _ c) = c
+countTresor::Environnement->Integer
+countTresor env = Map.foldrWithKey step 0 (objets env)
+                    where step _ Tresor acc = acc + 1
+                          step _ _ acc = acc
