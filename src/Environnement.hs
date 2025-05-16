@@ -33,8 +33,7 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
             (toInteger ((length listeGarde)+(length listeTresor)+1))
             (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
             (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
-    in if prop_inv_final_env7 reponse then Just reponse else Just reponse
-
+    in if prop_inv_final_env7 reponse then Just reponse else Nothing
 
 
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
@@ -191,13 +190,13 @@ prop_pre_depl_Env _ oid env = boolPersonnage oid env
 
 --déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
 deplEnv::Move->ObjetID->Environnement->Environnement
-deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env = 
-                                            let Perso(perso) = fromJust(Map.lookup oid objets) in 
-                                            let Personnage _ ancCoord = perso in
-                                            let nvperso = fct perso ecran in
-                                            let Personnage _ nvCoord = nvperso in
-                                            let env2 = modifierCaseEnv nvCoord (Just (Perso nvperso)) env in
-                                            Env ecran nb (Map.insert oid (Perso(nvperso)) objets) (if ancCoord==nvCoord then empl else (emplacements env2))
+deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env =
+                                            let Perso(perso) = fromJust(Map.lookup oid objets) 
+                                                Personnage _ ancCoord@(C abs ord) = perso 
+                                                nvperso = fct perso ecran 
+                                                Personnage _ nvCoord = nvperso 
+                                                env2 = modifierCaseEnv nvCoord (Just (Perso nvperso)) env in
+                                                Env ecran nb (Map.insert oid (Perso(nvperso)) objets) (if ancCoord==nvCoord then empl else (emplacements env2))
                                                         |otherwise=env
 
 countTresor::Environnement->Integer
