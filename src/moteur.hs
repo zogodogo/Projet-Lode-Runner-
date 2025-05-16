@@ -4,8 +4,13 @@ import Environnement
 import Garde
 import Ecran
 import Deplacement
+import Joueur
 import Data.Map(Map)
+import Keyboard
 import qualified Data.Map as Map
+import Data.Set
+import Data.Set as Set
+import Data.Maybe(fromJust)
 
 import Graphics.Gloss.Interface.IO.Interact
 
@@ -13,7 +18,8 @@ data Etat = Victoire|Defaite|EnCours
 
 data Moteur = Moteur {
   env::Maybe Environnement,
-  etat::Etat
+  etat::Etat,
+  clavier::Keyboard
 }
 
 --fonction créant une matrice ayant en bas une plateforme.
@@ -29,6 +35,7 @@ createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<
 
 initMoteur :: IO Moteur
 initMoteur = do
+  let clavier = initKeyboard
   --let carte = Map.fromList (zip [(C 0 0), (C 11 10), (C 12 10),(C 13 10),(C 12 11)] [Plateforme, Plateforme, Echelle, Vide, Echelle]) -- Exemple de carte
   let carte1 = Map.insert (C 15 0) Echelle createBase -- Exemple de carte
   let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
@@ -40,18 +47,30 @@ initMoteur = do
   let ctresors = [] -- Liste vide de trésors au départ
   --let env1 = initEnv (toInteger 50) (toInteger 20) 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
-  return (Moteur environnement EnCours)
+  return (Moteur environnement EnCours clavier)
 
 
 handleEvents :: Event -> Moteur -> Moteur
+handleEvents (EventKey touche Down _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.insert touche clavier}
+handleEvents (EventKey touche Up _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.delete touche clavier}
 handleEvents _ m = m
 
 update :: Float -> Moteur -> Moteur
-update _ m =  updateAllGardes m-- Met à jour le moteur sans rien faire pour l'instant
+update _ m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
+                                                          where aux rep touche = if(isKeyDown touche clavier) then touche else rep 
+                                                          in let nvEnv = case toucheAppuie of
+                                                                        SpecialKey KeyLeft  -> comportementJoueur (Mouvement (Move aGauche)) (OID 1) (fromJust env)
+                                                                        SpecialKey KeyRight -> comportementJoueur (Mouvement (Move aDroite)) (OID 1) (fromJust env)
+                                                                        SpecialKey KeyUp    -> comportementJoueur (Mouvement (Move enHaut)) (OID 1) (fromJust env)
+                                                                        SpecialKey KeyDown  -> comportementJoueur (Mouvement (Move enBas)) (OID 1) (fromJust env)
+                                                                        Char 'q'-> comportementJoueur (Creuse Gauche) (OID 1) (fromJust env)
+                                                                        Char 'd'-> comportementJoueur (Creuse Droite) (OID 1) (fromJust env)
+                                                                        _ -> fromJust env
+                                      in let reponse = (Moteur (Just nvEnv) etat clavier) in (updateAllGardes reponse)
 
 checkFin:: Moteur -> Etat
-checkFin moteur@(Moteur Nothing _) = Defaite
-checkFin (Moteur (Just env) _) = if ((countTresor env) == 0) then Victoire else EnCours
+checkFin moteur@(Moteur Nothing _ _) = Defaite
+checkFin (Moteur (Just env) _ _) = if ((countTresor env) == 0) then Victoire else EnCours
 
 endGame :: Moteur -> Moteur
 endGame m = m { etat = checkFin m } -- Met à jour l'état du moteur

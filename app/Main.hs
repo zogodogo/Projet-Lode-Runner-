@@ -16,7 +16,6 @@ import Data.Map(Map)
 import qualified Data.Map as Map
 
 import Data.Maybe (fromJust)
-import Keyboard (Keyboard, initKeyboard, handleKeyEvent, isKeyDown)
 
 
 
@@ -42,7 +41,7 @@ import Keyboard (Keyboard, initKeyboard, handleKeyEvent, isKeyDown)
 --       in acc <> Translate x y picture
 
 render :: (Int, Int) -> Picture -> Picture -> Moteur -> Picture
-render (longueurEcran', largeurEcran') perso garde (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _) =
+render (longueurEcran', largeurEcran') perso garde (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _ _) =
   let longueurEcran = fromIntegral longueurEcran'
       largeurEcran = fromIntegral largeurEcran'
       hauteurcase = 60
