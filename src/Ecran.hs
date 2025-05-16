@@ -136,3 +136,41 @@ prop_post_rebouche1 :: Ecran -> Coord -> Bool
 prop_post_rebouche1 e c = case Map.lookup c (cases e) of
   Just (Trou _) -> Map.lookup c (cases (rebouche e c)) == Just Plateforme
   _             -> True
+
+updateTrous :: Ecran -> Ecran
+updateTrous e@(Ecran h l cases) =
+  let newCases = Map.map updateCase cases
+  in Ecran h l newCases
+
+
+prop_pre_updateCase :: Case -> Bool
+prop_pre_updateCase (Trou n) = n > 0
+prop_pre_updateCase _        = True
+
+updateCase :: Case -> Case
+updateCase (Trou n)
+      | n <= 1    = Plateforme  -- rebouché
+      | otherwise = Trou (n - 1)
+updateCase autre = autre  -- inchangé
+
+--vérifier que le compteur n'est jamais négatif
+prop_post_updateCase1 :: Case -> Bool
+prop_post_updateCase1 c =
+  case updateCase c of
+    Trou n -> n > 0
+    _      -> True
+
+-- Vérifier l'identité si non trou
+prop_post_updateCase2 :: Case -> Bool
+prop_post_updateCase2 c =
+  case c of
+    Trou _ -> True
+    _      -> updateCase c == c
+
+-- Vérifier que le compteur est tjrs décrémenté
+prop_post_updateCase3 :: Case -> Bool
+prop_post_updateCase3 (Trou n)
+  | n > 1 = updateCase (Trou n) == Trou (n - 1)
+  | n == 1 = updateCase (Trou 1) == Plateforme
+  | otherwise = True  -- précondition violée, n <= 0, on laisse passer ici
+prop_post_updateCase3 _ = True

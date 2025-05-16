@@ -1,4 +1,4 @@
 module DeplacementSpec where
     
 
-deplacementSpec = do
+--deplacementSpec = do
