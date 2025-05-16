@@ -47,7 +47,7 @@ tombeJoueurEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objets)
                                                                                                 Just(case1)->if case1==Echelle||case1==Rail then (env,False)
                                                                                                 else
                                                                                                     case (Map.lookup (C abs (ord-1)) (cases ecran)) of
-                                                                                                    Just(case2)-> if case2==Plateforme||case2==Metal then (env,False) 
+                                                                                                    Just(case2)-> if case2==Plateforme||case2==Metal||case2==Echelle then (env,False) 
                                                                                                     else
                                                                                                          let reponse = let modifEmpl = (Map.delete coord (Map.insert (C abs (ord-1)) oid empl)) in let modifObjets = (Map.insert oid (Perso (enBas p ecran)) objets) in (Env ecran nb modifObjets modifEmpl) in
                                                                                                         case (Map.lookup (C (abs) (ord-1)) empl) of

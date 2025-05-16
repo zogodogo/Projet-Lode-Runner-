@@ -192,12 +192,12 @@ prop_pre_depl_Env _ oid env = boolPersonnage oid env
 deplEnv::Move->ObjetID->Environnement->Environnement
 deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env =
                                             let Perso(perso) = fromJust(Map.lookup oid objets) 
-                                                Personnage _ ancCoord@(C abs ord) = perso 
+                                                Personnage _ ancCoord = perso 
                                                 nvperso = fct perso ecran 
-                                                Personnage _ nvCoord = nvperso 
-                                                env2 = modifierCaseEnv nvCoord (Just (Perso nvperso)) env in
-                                                Env ecran nb (Map.insert oid (Perso(nvperso)) objets) (if ancCoord==nvCoord then empl else (emplacements env2))
-                                                        |otherwise=env
+                                                Personnage _ nvCoord = nvperso in
+                                                if (ancCoord==nvCoord) then env 
+                                                else let (Env ecran2 nb2 objets2 empl2) = (supprimerObjet nvCoord env) 
+                                                in (Env ecran2 nb2 (Map.insert oid (Perso(nvperso)) objets2) empl2)
 
 countTresor::Environnement->Integer
 countTresor env = Map.foldrWithKey step 0 (objets env)
