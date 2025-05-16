@@ -3,7 +3,7 @@ module Ecran where
 import Data.Map(Map)
 import qualified Data.Map as Map
 
-data Case = Vide | Plateforme | Trou | Echelle | Rail | Metal deriving (Eq, Show, Enum, Bounded)
+data Case = Vide | Plateforme | Trou Int | Echelle | Rail | Metal deriving (Eq, Show)
 data Coord = C Integer Integer deriving (Eq)
 
 instance Ord Coord where
@@ -73,32 +73,66 @@ prop_post_modifierCase c typecase ecran = case (Map.lookup c (cases ecran)) of
                                           Just(_)-> (Map.lookup c (cases (modifierCase c typecase ecran)))==Just(typecase)
 
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné est bien initialisé
-prop_pre_creuse1::Ecran->Coord->Bool
-prop_pre_creuse1 e c = prop_pre_modifierCase1 c Trou e
+-- prop_pre_creuse1::Ecran->Coord->Bool
+-- prop_pre_creuse1 e c = prop_pre_modifierCase1 c (Trou _) e
+prop_pre_creuse1 :: Ecran -> Coord -> Bool
+prop_pre_creuse1 e c = Map.member c (cases e) && prop_inv_final_ecran4 e
+
+
 
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
-creuse::Ecran->Coord->Ecran
-creuse e c |prop_pre_creuse1 e c = if Map.lookup c (cases e) == Just(Plateforme) then modifierCase c Trou e else e
-           |otherwise = e      
+-- creuse::Ecran->Coord->Ecran
+-- creuse e c |prop_pre_creuse1 e c = if Map.lookup c (cases e) == Just(Plateforme) then modifierCase c (Trou _) e else e
+--            |otherwise = e      
+
+creuse :: Ecran -> Coord -> Ecran
+creuse e c
+  | prop_pre_creuse1 e c =
+      case Map.lookup c (cases e) of
+        Just Plateforme -> modifierCase c (Trou 10) e  -- Par exemple, compteur initial 3
+        _               -> e
+  | otherwise = e
+
 
 --Post-condition de la fonction creuse
-prop_post_creuse1::Ecran->Coord->Bool
-prop_post_creuse1 e c  = case (Map.lookup c (cases e)) of
-                        Just(x)->if (x==Plateforme) then (Map.lookup c (cases (creuse e c))==Just(Trou)) else True 
-                        Nothing->True
+-- prop_post_creuse1::Ecran->Coord->Bool
+-- prop_post_creuse1 e c  = case (Map.lookup c (cases e)) of
+--                         Just(x)->if (x==Plateforme) then (Map.lookup c (cases (creuse e c))==Just(Trou _ )) else True 
+--                         Nothing->True
+prop_post_creuse1 :: Ecran -> Coord -> Bool
+prop_post_creuse1 e c = case Map.lookup c (cases e) of
+  Just Plateforme -> case Map.lookup c (cases (creuse e c)) of
+                       Just (Trou _) -> True
+                       _             -> False
+  _ -> True
 
 
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien son invariant.
-prop_pre_rebouche1::Ecran->Coord->Bool
-prop_pre_rebouche1 e c = prop_pre_modifierCase1 c Trou e
+-- prop_pre_rebouche1::Ecran->Coord->Bool
+-- prop_pre_rebouche1 e c = prop_pre_modifierCase1 c Trou e
+prop_pre_rebouche1 :: Ecran -> Coord -> Bool
+prop_pre_rebouche1 e c =
+  case Map.lookup c (cases e) of
+    Just (Trou _) -> prop_inv_final_ecran4 e
+    _             -> False
+
 
 --fonction qui à partir d'un écran et d'une coordonnée, renvoit ce même écran avec la case donnée rebouchée.
-rebouche::Ecran->Coord->Ecran
-rebouche e c |prop_pre_rebouche1 e c = if Map.lookup c (cases e) == Just(Trou) then modifierCase c Plateforme e else e
-             |otherwise = e
-             
+-- rebouche::Ecran->Coord->Ecran
+-- rebouche e c |prop_pre_rebouche1 e c = if Map.lookup c (cases e) == Just(Trou _) then modifierCase c Plateforme e else e
+--              |otherwise = e
+rebouche :: Ecran -> Coord -> Ecran
+rebouche e c
+  | prop_pre_rebouche1 e c = modifierCase c Plateforme e
+  | otherwise = e
+
 --Post-condition de la fonction creuse
-prop_post_rebouche1::Ecran->Coord->Bool
-prop_post_rebouche1 e c  = case (Map.lookup c (cases e)) of
-                        Just(x)->if (x==Trou) then (Map.lookup c (cases (rebouche e c))==Just(Plateforme)) else True 
-                        Nothing->True
+-- prop_post_rebouche1::Ecran->Coord->Bool
+-- prop_post_rebouche1 e c  = case (Map.lookup c (cases e)) of
+--                         Just(x)->if (x==(Trou _)) then (Map.lookup c (cases (rebouche e c))==Just(Plateforme)) else True 
+--                         Nothing->True
+
+prop_post_rebouche1 :: Ecran -> Coord -> Bool
+prop_post_rebouche1 e c = case Map.lookup c (cases e) of
+  Just (Trou _) -> Map.lookup c (cases (rebouche e c)) == Just Plateforme
+  _             -> True

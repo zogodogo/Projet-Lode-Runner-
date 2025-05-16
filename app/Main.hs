@@ -66,7 +66,7 @@ render (longueurEcran', largeurEcran') perso garde (Moteur (Just (Env ecran@(Ecr
             pic = case caseType of
               Vide -> color black $ rectangleSolid hCase lCase
               Plateforme -> color green $ rectangleSolid hCase lCase
-              Trou -> color blue $ rectangleSolid hCase lCase
+              (Trou _) -> color blue $ rectangleSolid hCase lCase
               Echelle -> color red $ rectangleSolid hCase lCase
               Rail -> color yellow $ rectangleSolid hCase lCase
               Metal -> color rose $ rectangleSolid hCase lCase

@@ -20,7 +20,7 @@ depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases)
                 Nothing -> pers
                 Just y -> if (y==Plateforme||y==Metal)  then depDiagonal pers cible ecran 
                             else depEchelle pers cible ecran
-            Trou -> depSortTrou pers cible ecran
+            (Trou _) -> depSortTrou pers cible ecran
             Rail -> depHorizontal pers cible ecran
             _ -> case (Map.lookup (C abs (ord-1)) cases) of
                 Nothing -> pers
