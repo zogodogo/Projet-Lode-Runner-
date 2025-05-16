@@ -80,8 +80,8 @@ endGame m = m { etat = checkFin m } -- Met à jour l'état du moteur
 
 
 updateAllGardes :: Moteur -> Moteur
-updateAllGardes moteur@(Moteur Nothing _) = moteur
-updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _) =
+updateAllGardes moteur@(Moteur Nothing _ _) = moteur
+updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
   let ecran' = updateTrous ecran
   in case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->

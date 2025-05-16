@@ -4,5 +4,5 @@ import qualified DeplacementSpec as DS
 
 main::IO()
 main = hspec $ do
-    ES.ecranSpec
-    --DS.deplacementSpec
+    --ES.ecranSpec
+    DS.deplacementSpec
