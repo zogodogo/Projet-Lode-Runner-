@@ -47,7 +47,6 @@ depEchelle p@(Personnage _ (C abs ord)) (C abs2 ord2) ecran
   | otherwise = p
 
 
-
 --Quand garde dans rail ou sur non libre alors aller en direction de perso
 depHorizontal::Personnage->Coord->Ecran->Personnage
 depHorizontal (Personnage _ (C abs ord)) (C abs2 ord2) ecran = 
