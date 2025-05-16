@@ -44,7 +44,7 @@ initMoteur = do
   let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
   let cgardes = [(C 2 11), (C 13 4)] -- Liste vide de gardes au départ
-  let ctresors = [] -- Liste vide de trésors au départ
+  let ctresors = [(C 5 1)] -- Liste vide de trésors au départ
   --let env1 = initEnv (toInteger 50) (toInteger 20) 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
   return (Moteur environnement EnCours clavier)
@@ -98,7 +98,10 @@ updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
                 Perso pers ->
                   let coord = getCoordPerso pers
                   in (Map.insert oid obj accObj, Map.insert coord oid accEmp)  -- On copie tel quel les autres objets
-                Tresor -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
+                Tresor -> case Map.foldrWithKey
+                  (\coord oid' acc -> if oid == oid' then Just coord else acc) Nothing emp of
+                    Just coord -> (Map.insert oid obj accObj, Map.insert coord oid accEmp)
+                    Nothing -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
             ) --fct anonyme qui s'applique à chaque objets
             (Map.empty, Map.empty) --valeur de depart pour accumulateur
             objets -- On applique la fonction à chaque objet de la map objets

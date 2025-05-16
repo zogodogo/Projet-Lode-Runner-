@@ -40,8 +40,8 @@ import Data.Maybe (fromJust)
 --             Metal -> color rose $ rectangleSolid hauteurcase longueurcase
 --       in acc <> Translate x y picture
 
-render :: (Int, Int) -> Picture -> Picture -> Moteur -> Picture
-render (longueurEcran', largeurEcran') perso garde (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _ _) =
+render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
+render (longueurEcran', largeurEcran') perso garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _ _) =
   let longueurEcran = fromIntegral longueurEcran'
       largeurEcran = fromIntegral largeurEcran'
       hauteurcase = 60
@@ -83,7 +83,8 @@ render (longueurEcran', largeurEcran') perso garde (Moteur (Just (Env ecran@(Ecr
                         J -> perso
                         G -> garde
             in acc <> placeAt coord pic
-          _ -> acc
+          Just Tresor -> let pic = tresor
+            in acc <> placeAt coord pic
 
   in drawCases <> drawPersos
 
@@ -92,10 +93,11 @@ main :: IO ()
 main = do
   perso <- loadBMP "./Images/perso.bmp"
   garde <- loadBMP "./Images/virus.bmp"
+  tresor <- loadBMP "./Images/tresor.bmp"
 
   initGame <- initMoteur --tailleEcran--initEcran 10 10
   play (InWindow "Ecran" (640, 480) (50, 10))
        white
        2 
        initGame
-       (render (640,480) perso garde) handleEvents update
+       (render (640,480) perso garde tresor) handleEvents update
