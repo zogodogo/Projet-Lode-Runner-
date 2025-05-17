@@ -15,17 +15,13 @@ data Ecran = Ecran {
                     cases :: Map Coord Case
                     }deriving (Eq)
 
--- initEcran::Integer->Integer->Maybe Ecran
--- initEcran h l | h>0&&l>0 = Just (Ecran h l (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h `div` 2)],ord<-[0..(l `div` 2)]] [(C abs ord,Plateforme)|abs<-[(h `div` 2)..(h-1)],ord<-[(l `div` 2)..(l-2)]] )))
---                 | otherwise = Nothing
 
 
---------------------------------------------------------------------------------------------------------------------------------
 --initialise un écran à partir d'une longueur et d'une largeur ainsi que d'une dictionnaire représentant les cases
 initEcran2::Integer->Integer->(Map Coord Case)->Maybe Ecran
 initEcran2 h l m | h>0&&l>0 = let reponse = (Ecran h l m) in if prop_inv_final_ecran4 reponse then (Just reponse) else Nothing
                 | otherwise = Nothing
---------------------------------------------------------------------------------------------------------------------------------
+
 
 --vérifie que l'écran peut être initialisé avec la hauteur et la largeur données
 prop_pre_initEcran::Integer->Integer->Bool
@@ -72,32 +68,19 @@ prop_post_modifierCase c typecase ecran = case (Map.lookup c (cases ecran)) of
                                           Just(_)-> (Map.lookup c (cases (modifierCase c typecase ecran)))==Just(typecase)
 
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné est bien initialisé
--- prop_pre_creuse1::Ecran->Coord->Bool
--- prop_pre_creuse1 e c = prop_pre_modifierCase1 c (Trou _) e
 prop_pre_creuse1 :: Ecran -> Coord -> Bool
 prop_pre_creuse1 e c = Map.member c (cases e) && prop_inv_final_ecran4 e
 
-
-
 --fonction qui à partir d'un écran et d'une coordonnée c, renvoit ce même écran dans lequel la case c devient un trou si possible.
--- creuse::Ecran->Coord->Ecran
--- creuse e c |prop_pre_creuse1 e c = if Map.lookup c (cases e) == Just(Plateforme) then modifierCase c (Trou _) e else e
---            |otherwise = e      
-
 creuse :: Ecran -> Coord -> Ecran
 creuse e c
   | prop_pre_creuse1 e c =
       case Map.lookup c (cases e) of
-        Just Plateforme -> modifierCase c (Trou 2) e  -- Par exemple, compteur initial 3
+        Just Plateforme -> modifierCase c (Trou 50) e  -- Par exemple, compteur initial 3
         _               -> e
   | otherwise = e
 
-
 --Post-condition de la fonction creuse
--- prop_post_creuse1::Ecran->Coord->Bool
--- prop_post_creuse1 e c  = case (Map.lookup c (cases e)) of
---                         Just(x)->if (x==Plateforme) then (Map.lookup c (cases (creuse e c))==Just(Trou _ )) else True 
---                         Nothing->True
 prop_post_creuse1 :: Ecran -> Coord -> Bool
 prop_post_creuse1 e c = case Map.lookup c (cases e) of
   Just Plateforme -> case Map.lookup c (cases (creuse e c)) of
@@ -105,72 +88,62 @@ prop_post_creuse1 e c = case Map.lookup c (cases e) of
                        _             -> False
   _ -> True
 
-
 --Vérifie que la coordonnée est bien une clé de la table d'association et que l'écran donné respecte bien son invariant.
--- prop_pre_rebouche1::Ecran->Coord->Bool
--- prop_pre_rebouche1 e c = prop_pre_modifierCase1 c Trou e
 prop_pre_rebouche1 :: Ecran -> Coord -> Bool
 prop_pre_rebouche1 e c =
   case Map.lookup c (cases e) of
     Just (Trou _) -> prop_inv_final_ecran4 e
     _             -> False
 
-
 --fonction qui à partir d'un écran et d'une coordonnée, renvoit ce même écran avec la case donnée rebouchée.
 rebouche :: Ecran -> Coord -> Ecran
 rebouche e c
   | prop_pre_rebouche1 e c = case (Map.lookup c (cases e)) of
-      Just (Trou x) -> if x > 1
-                       then modifierCase c (Trou (x - 1)) e
-                       else modifierCase c Plateforme e
-      _             -> e
+      Just (Trou _) ->  modifierCase c Plateforme e
   | otherwise = e
 
 --Post-condition de la fonction creuse
--- prop_post_rebouche1::Ecran->Coord->Bool
--- prop_post_rebouche1 e c  = case (Map.lookup c (cases e)) of
---                         Just(x)->if (x==(Trou _)) then (Map.lookup c (cases (rebouche e c))==Just(Plateforme)) else True 
---                         Nothing->True
-
 prop_post_rebouche1 :: Ecran -> Coord -> Bool
 prop_post_rebouche1 e c = case Map.lookup c (cases e) of
   Just (Trou _) -> Map.lookup c (cases (rebouche e c)) == Just Plateforme
   _             -> True
 
-updateTrous :: Ecran -> Ecran
-updateTrous e@(Ecran h l cases) =
-  let newCases = Map.map updateCase cases
+--fonction qui met à jour les trous dans l'écran
+updateTrousEcran :: Ecran -> Ecran
+updateTrousEcran (Ecran h l cases) =
+  let newCases = Map.map updateTrou cases
   in Ecran h l newCases
 
+--vérifie que si la case est un trou, alors son temps restant est bien positif.
+prop_pre_updateTrou :: Case -> Bool
+prop_pre_updateTrou (Trou n) = n > 0
+prop_pre_updateTrou _ = True
 
-prop_pre_updateCase :: Case -> Bool
-prop_pre_updateCase (Trou n) = n > 0
-prop_pre_updateCase _        = True
-
-updateCase :: Case -> Case
-updateCase (Trou n)
+--décrémente le temps restant du trou 
+updateTrou :: Case -> Case
+updateTrou (Trou n)
       | n <= 1    = Plateforme  -- rebouché
       | otherwise = Trou (n - 1)
-updateCase autre = autre  -- inchangé
+updateTrou autre = autre  -- inchangé
 
 --vérifier que le compteur n'est jamais négatif
-prop_post_updateCase1 :: Case -> Bool
-prop_post_updateCase1 c =
-  case updateCase c of
+prop_post_updateTrou1 :: Case -> Bool
+prop_post_updateTrou1 c =
+  case updateTrou c of
     Trou n -> n > 0
     _      -> True
 
 -- Vérifier l'identité si non trou
-prop_post_updateCase2 :: Case -> Bool
-prop_post_updateCase2 c =
+prop_post_updateTrou2 :: Case -> Bool
+prop_post_updateTrou2 c =
   case c of
     Trou _ -> True
-    _      -> updateCase c == c
+    _      -> updateTrou c == c
 
--- Vérifier que le compteur est tjrs décrémenté
-prop_post_updateCase3 :: Case -> Bool
-prop_post_updateCase3 (Trou n)
-  | n > 1 = updateCase (Trou n) == Trou (n - 1)
-  | n == 1 = updateCase (Trou 1) == Plateforme
+-- Vérifier que le compteur est toujours décrémenté
+prop_post_updateTrou3 :: Case -> Bool
+prop_post_updateTrou3 (Trou n)
+  | n > 1 = updateTrou(Trou n) == Trou (n - 1)
+  | n == 1 = updateTrou (Trou 1) == Plateforme
   | otherwise = True  -- précondition violée, n <= 0, on laisse passer ici
-prop_post_updateCase3 _ = True
+prop_post_updateTrou3 _ = True
