@@ -184,39 +184,6 @@ updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) etat c
     _ -> moteur  -- Joueur introuvable
 
 
--- updateAllGardes :: Moteur -> Moteur
--- updateAllGardes moteur@(Moteur Nothing _ _) = moteur
--- updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
---   let ecran' = ecran in
---   case Map.lookup (OID 1) objets of
---     Just (Perso (Personnage _ cibleCoord)) ->
---       let env' = env { ecran = ecran' }
---       -- Mise à jour des objets
---           (newObjets, newEmp) = Map.foldrWithKey
---             (\oid obj (accObj, accEmp) -> case obj of
---                 Perso pers@(Personnage (G _) _) ->
---                   let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
---                       accObj' = Map.insert oid (Perso newPers) accObj
---                       oldCoord = getCoordPerso pers
---                       accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
---                   in (accObj', accEmp')
---                 Perso pers ->
---                   let coord = getCoordPerso pers
---                   in (Map.insert oid obj accObj, Map.insert coord oid accEmp)  -- On copie tel quel les autres objets
---                 Tresor -> case Map.foldrWithKey
---                   (\coord oid' acc -> if oid == oid' then Just coord else acc) Nothing emp of
---                     Just coord -> (Map.insert oid obj accObj, Map.insert coord oid accEmp)
---                     Nothing -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
---             ) --fct anonyme qui s'applique à chaque objets
---             (Map.empty, Map.empty) --valeur de depart pour accumulateur
---             objets -- On applique la fonction à chaque objet de la map objets
-
---             --newEnv = env { objets = newObjets, emplacements = newEmp }
---       in let newEnv = env { objets = newObjets, emplacements = newEmp }
---       in moteur { env = Just newEnv }
-
---     _ -> moteur  -- Joueur introuvable
-
 -- Fonction utilitaire pour extraire la coordonnée d’un personnage
 getCoordPerso :: Personnage -> Coord
 getCoordPerso (Personnage _ c) = c
