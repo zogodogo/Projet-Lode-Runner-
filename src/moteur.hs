@@ -131,38 +131,91 @@ modifEtat (Moteur _ etat _) = etat
 updateTrous::Moteur->Moteur
 updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (nbObjets (fromJust env)) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
 
+
 updateAllGardes :: Moteur -> Moteur
 updateAllGardes moteur@(Moteur Nothing _ _) = moteur
-updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
-  let ecran' = ecran in
+updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) etat clavier) =
   case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
-      let env' = env { ecran = ecran' }
-      -- Mise à jour des objets
-          (newObjets, newEmp) = Map.foldrWithKey
-            (\oid obj (accObj, accEmp) -> case obj of
-                Perso pers@(Personnage (G _) _) ->
-                  let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
-                      accObj' = Map.insert oid (Perso newPers) accObj
-                      oldCoord = getCoordPerso pers
-                      accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
-                  in (accObj', accEmp')
-                Perso pers ->
-                  let coord = getCoordPerso pers
-                  in (Map.insert oid obj accObj, Map.insert coord oid accEmp)  -- On copie tel quel les autres objets
-                Tresor -> case Map.foldrWithKey
-                  (\coord oid' acc -> if oid == oid' then Just coord else acc) Nothing emp of
-                    Just coord -> (Map.insert oid obj accObj, Map.insert coord oid accEmp)
-                    Nothing -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
-            ) --fct anonyme qui s'applique à chaque objets
-            (Map.empty, Map.empty) --valeur de depart pour accumulateur
-            objets -- On applique la fonction à chaque objet de la map objets
+      let
+        -- 1. Extraire les positions d'origine de tous les objets
+        coordIndex :: Map ObjetID Coord
+        coordIndex = Map.fromList [ (oid, coord) | (coord, oid) <- Map.toList emp ]
 
-            --newEnv = env { objets = newObjets, emplacements = newEmp }
-      in let newEnv = env { objets = newObjets, emplacements = newEmp }
+        -- 2. Met à jour objets et emplacements
+        (objetsTmp, empTmp) = Map.foldrWithKey
+          (\oid obj (accObj, accEmp) -> case obj of
+              -- Garde : mise à jour coordonnée
+              Perso pers@(Personnage (G _) _) ->
+                let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+                    accObj' = Map.insert oid (Perso newPers) accObj
+                    oldCoord = getCoordPerso pers
+                    accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+                in (accObj', accEmp')
+
+              -- Joueur (ou autre personnage)
+              Perso pers ->
+                let coord = getCoordPerso pers
+                in (Map.insert oid obj accObj, Map.insert coord oid accEmp)
+
+              -- On ignore temporairement les trésors ici (les rajoute ensuite)
+              Tresor -> (Map.insert oid obj accObj, accEmp)
+          )
+          (Map.empty, Map.empty)
+          objets
+
+        -- 3. Réinsérer tous les trésors à leur coordonnée d'origine
+        empFinal = Map.foldrWithKey
+          (\oid obj accEmp -> case obj of
+              Tresor ->
+                case Map.lookup oid coordIndex of
+                  Just coord -> Map.insert coord oid accEmp
+                  Nothing    -> accEmp
+              _ -> accEmp
+          )
+          empTmp
+          objetsTmp
+
+        -- 4. Construction nouvel environnement
+        newEnv = env { objets = objetsTmp, emplacements = empFinal }
+
       in moteur { env = Just newEnv }
 
     _ -> moteur  -- Joueur introuvable
+
+
+-- updateAllGardes :: Moteur -> Moteur
+-- updateAllGardes moteur@(Moteur Nothing _ _) = moteur
+-- updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
+--   let ecran' = ecran in
+--   case Map.lookup (OID 1) objets of
+--     Just (Perso (Personnage _ cibleCoord)) ->
+--       let env' = env { ecran = ecran' }
+--       -- Mise à jour des objets
+--           (newObjets, newEmp) = Map.foldrWithKey
+--             (\oid obj (accObj, accEmp) -> case obj of
+--                 Perso pers@(Personnage (G _) _) ->
+--                   let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+--                       accObj' = Map.insert oid (Perso newPers) accObj
+--                       oldCoord = getCoordPerso pers
+--                       accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+--                   in (accObj', accEmp')
+--                 Perso pers ->
+--                   let coord = getCoordPerso pers
+--                   in (Map.insert oid obj accObj, Map.insert coord oid accEmp)  -- On copie tel quel les autres objets
+--                 Tresor -> case Map.foldrWithKey
+--                   (\coord oid' acc -> if oid == oid' then Just coord else acc) Nothing emp of
+--                     Just coord -> (Map.insert oid obj accObj, Map.insert coord oid accEmp)
+--                     Nothing -> (Map.insert oid obj accObj, accEmp) -- On copie tel quel les autres objets
+--             ) --fct anonyme qui s'applique à chaque objets
+--             (Map.empty, Map.empty) --valeur de depart pour accumulateur
+--             objets -- On applique la fonction à chaque objet de la map objets
+
+--             --newEnv = env { objets = newObjets, emplacements = newEmp }
+--       in let newEnv = env { objets = newObjets, emplacements = newEmp }
+--       in moteur { env = Just newEnv }
+
+--     _ -> moteur  -- Joueur introuvable
 
 -- Fonction utilitaire pour extraire la coordonnée d’un personnage
 getCoordPerso :: Personnage -> Coord
