@@ -28,9 +28,11 @@ createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1
     where h = 32 --50
           l = 18 --20 ou 10
 
+createPlateformeDef :: Integer -> Integer -> Map Coord Case
+createPlateformeDef x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
 
-createPlateforme :: Integer -> Integer -> Map Coord Case
-createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
+createPlateformeT :: Integer -> Integer -> Integer -> Map Coord Case
+createPlateformeT x y t = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+t)],ord<-[y]]
 
 createRail :: Integer -> Integer -> Map Coord Case
 createRail x y = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+7)],ord<-[y]]
@@ -38,28 +40,48 @@ createRail x y = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+7)],ord<-[y]]
 createGrandeEchelle :: Integer -> Map Coord Case
 createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[0..(17)]]
 
+createEchelleT :: Integer -> Integer -> Integer -> Map Coord Case
+createEchelleT x y t = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[y..(y+t)]]
+
 createMetal :: Integer -> Integer -> Map Coord Case
 createMetal x y = Map.fromList [(C abs ord,Metal)|abs<-[x..(x+4)],ord<-[y]]
+
+initCarte :: Map Coord Case
+initCarte = 
+  let base = createBase
+  in let grandesEchelles = Map.union (createGrandeEchelle 16) (createGrandeEchelle 3)
+  in let echellesCoté = Map.union (createEchelleT 0 0 6) (createEchelleT 31 0 4)
+  in let plateformesUnique = Map.union (createPlateformeT 1 5 1) (createPlateformeT 2 10 1)
+  in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 22 16 0) (createPlateformeT 23 15 0))(createPlateformeT 24 14 0) 
+  in let plateformesTop = Map.union (createPlateformeDef 11 17) (createPlateformeDef 17 17)
+  in let echelles = Map.union grandesEchelles echellesCoté
+  in let plateformes = Map.union (Map.union plateformesUnique plateformesUnique2) plateformesTop
+  in let carte = Map.union (Map.union plateformes echelles) base
+  in carte
+  -- let carte1 = Map.insert (C 12 0) Echelle createBase 
+  -- in let carte2 = Map.insert (C 12 1) Echelle (createPlateformeDef 3 5)
+  -- in let carte3 = Map.insert (C 12 2) Echelle (createPlateformeDef 10 3)
+  -- in let carte4 = Map.insert (C 12 3) Echelle (createPlateformeDef 2 10)
+  -- in let carte5 = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
+  -- in let carteRail = Map.union (createRail 18 10) carte5  
+  -- in let carte = Map.union (createGrandeEchelle 4) carteRail 
+  -- in let carteBis = Map.union (createGrandeEchelle 17) (createMetal 19 5)
+  -- in let carteBis2 = Map.union (createPlateformeDef 12 6) carteBis
+  -- in let carteFinale = Map.union carteBis2 carte
+  
+  --in carteFinale
+
 
 initMoteur :: IO Moteur
 initMoteur = do
   let clavier = initKeyboard
   --let carte = Map.fromList (zip [(C 0 0), (C 11 10), (C 12 10),(C 13 10),(C 12 11)] [Plateforme, Plateforme, Echelle, Vide, Echelle]) -- Exemple de carte
-  let carte1 = Map.insert (C 15 0) Echelle createBase -- Exemple de carte
-  let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
-  let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
-  let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
-  let carte5 = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-  let carteRail = Map.union (createRail 1 7) carte5  -- Exemple de carte
-  let carte = Map.union (createGrandeEchelle 3) carteRail 
-  let carteBis = Map.union (createGrandeEchelle 18) (createMetal 19 5)
-  let carteBis2 = Map.union (createPlateforme 12 6) carteBis
-  let carteFinale = Map.union carteBis2 carte
+  let carte = initCarte -- Exemple de carte
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
   let cgardes = [ (C 2 11), (C 30 15)] -- Coordonnées initiales des gardes
   let ctresors = [(C 5 1), (C 31 17)] -- Coordonnées initiales des trésors
 
-  let environnement = initEnv2 32 18 cperso cgardes ctresors carteFinale
+  let environnement = initEnv2 32 18 cperso cgardes ctresors carte
   return (Moteur environnement EnCours clavier)
 
 

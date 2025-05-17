@@ -19,6 +19,8 @@ import Data.Maybe (fromJust)
 
 
 render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
+render (_, _) _ _ _ (Moteur _ Defaite _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "Game Over"))]
+render (_, _) _ _ _ (Moteur _ Victoire _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "You Win!"))]
 render (longueurEcran', hauteurEcran') perso garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) _ objets emplacements)) _ _) =
   let longueurEcran = fromIntegral longueurEcran'
       hauteurEcran = fromIntegral hauteurEcran'
