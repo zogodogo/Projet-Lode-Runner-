@@ -90,7 +90,6 @@ update _ m@(Moteur _ etat _) = case etat of
                                       EnCours -> let nvmoteur = (updateAllGardes(updateClavier m)) in 
                                         (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
                                                  
-
 modifEtat :: Moteur -> Etat
 modifEtat (Moteur env EnCours _) = case env of
   Nothing -> Defaite
@@ -99,10 +98,18 @@ modifEtat (Moteur env EnCours _) = case env of
     else case Map.lookup (OID 1) (objets envi) of
       Nothing -> Defaite  -- Joueur disparu
       Just (Perso (Personnage _ (C _ 0))) -> Defaite  -- Joueur bloqué en bas
-      Just _ -> EnCours
+      Just _ -> if gardeMangeJoueur envi then Defaite else EnCours
 modifEtat (Moteur _ etat _) = etat
 
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
+
+
+gardeMangeJoueur::Environnement->Bool
+gardeMangeJoueur env =  Map.foldrWithKey aux False (listePersonnage env) 
+                        where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 1) (objets env)) in if (oid/=(OID 1)&&(coord==coordJoueur)) then True else False
+                              aux _ _ False = False
+                              aux _ _ True = True  
+                       
 
 
 updateAllGardes :: Moteur -> Moteur
