@@ -209,3 +209,10 @@ countTresor::Environnement->Integer
 countTresor env = Map.foldrWithKey step 0 (objets env)
                     where step _ Tresor acc = acc + 1
                           step _ _ acc = acc
+
+
+gardeMangeJoueur::Environnement->Bool
+gardeMangeJoueur env =  Map.foldrWithKey aux False (listePersonnage env) 
+                        where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 1) (objets env)) in if (oid/=(OID 1)&&(coord==coordJoueur)) then True else False
+                              aux _ _ False = False
+                              aux _ _ True = True  

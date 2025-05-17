@@ -20,7 +20,7 @@ depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases)
                 Nothing -> pers
                 Just y -> if (y==Plateforme||y==Metal)  then depDiagonal pers cible ecran 
                             else depEchelle pers cible ecran
-            (Trou _) -> depSortTrou pers cible ecran
+            (Trou _) -> depInTrou pers cible (rebouche ecran (C abs ord))
             Rail -> depHorizontal pers cible ecran
             _ -> case (Map.lookup (C abs (ord-1)) cases) of
                 Nothing -> pers
@@ -41,11 +41,11 @@ depEchelle p@(Personnage _ (C abs ord)) (C abs2 ord2) ecran
 
 --Quand garde dans rail ou sur non libre alors aller en direction de perso
 depHorizontal::Personnage->Coord->Ecran->Personnage
-depHorizontal (Personnage _ (C abs ord)) (C abs2 ord2) ecran = 
-    if (abs2 > abs) then aDroite (Personnage G (C abs ord)) ecran
-        else if (abs2 < abs) then aGauche (Personnage G (C abs ord)) ecran
-        else Personnage G (C abs ord) -- Si le joueur est sur la même case, ne pas bouger
-
+depHorizontal (Personnage _ (C abs ord)) (C abs2 ord2) ecran
+    | abs2 > abs = aDroite (Personnage G (C abs ord)) ecran
+    | abs2 < abs = aGauche (Personnage G (C abs ord)) ecran
+    |otherwise = Personnage G (C abs ord) -- Si le joueur est sur la même case, ne pas bouger
+    
 
 
 --Quand garde dans echelle et au dessus de case non libre alors direction perso 
@@ -56,7 +56,17 @@ depDiagonal p@(Personnage _ (C abs ord)) c@(C abs2 ord2) ecran  =
     else depHorizontal p c ecran -- Si le joueur est sur la même case, ne pas bouger
 
 
+depInTrou::Personnage->Coord->Ecran->Personnage
+depInTrou p@(Personnage _ (C abs ord)) c ecran = case (Map.lookup (C abs ord) (cases ecran)) of
+    Just (Trou _) -> p
+    Just Plateforme -> depSortTrou p c
+    otherwise -> p
+
 
 --Quand garde dans un trou depuis assez longtemps il sort en direction du perso
-depSortTrou::Personnage->Coord->Ecran->Personnage
-depSortTrou p@(Personnage _ (C abs ord)) (C abs2 ord2) ecran = p
+depSortTrou :: Personnage -> Coord -> Personnage
+depSortTrou (Personnage t (C abs ord)) (C abs2 ord2)
+    | abs2 > abs = Personnage t (C (abs + 1) (ord + 1))
+    | abs2 < abs = Personnage t (C (abs - 1) (ord + 1))
+    | otherwise  = Personnage t (C abs (ord + 1))
+

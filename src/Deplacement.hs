@@ -33,19 +33,23 @@ prop_pre_aGauche (Personnage _ c) e = case (Map.lookup c (cases e)) of
 
 --fonction qui déplace le personnage donné en entrée dans l'écran donné à gauche, si cela est possible.
 aGauche::Personnage->Ecran->Personnage
-aGauche pers@(Personnage _ (C abs ord)) e | prop_pre_aGauche pers e = 
-                                                case (Map.lookup (C (abs-1) ord) (cases e)) of
-                                                Nothing -> pers
-                                                Just(x) -> if (x==Plateforme||x==Metal) 
-                                                            then pers 
-                                                           else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
-                                                                Nothing-> pers
-                                                                Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||(case y of Trou _->True)) 
-                                                                            then changeCoord (C (abs-1) ord) pers
-                                                                          else case (Map.lookup (C abs ord) (cases e)) of
-                                                                                Nothing->pers
-                                                                                Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs-1) ord) pers else pers
-                                        |otherwise = pers
+aGauche pers@(Personnage _ (C abs ord)) e 
+    | prop_pre_aGauche pers e = 
+        case (Map.lookup (C abs ord) (cases e)) of
+            Nothing -> pers
+            Just(x) -> if (x==Rail) then changeCoord (C (abs-1) ord) pers
+                        else case (Map.lookup (C (abs-1) ord) (cases e)) of
+                            Nothing -> pers
+                            Just(x) -> if (x==Plateforme||x==Metal) 
+                                        then pers 
+                                        else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
+                                            Nothing-> pers
+                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||(case y of Trou _->True)) 
+                                                        then changeCoord (C (abs-1) ord) pers
+                                                        else case (Map.lookup (C abs ord) (cases e)) of
+                                                            Nothing->pers
+                                                            Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs-1) ord) pers else pers
+    |otherwise = pers
 
 
 --Vérifie si le personnage n'est pas dans une plateforme ou dans du métal, et bien dans l'écran.
@@ -56,18 +60,22 @@ prop_pre_aDroite (Personnage _ c) e = case (Map.lookup c (cases e)) of
 
 --fonction qui déplace le personnage donné en entrée dans l'écran donné à droite, si cela est possible.
 aDroite::Personnage->Ecran->Personnage
-aDroite pers@(Personnage _ (C abs ord)) e | prop_pre_aDroite pers e =  
-                                        case (Map.lookup (C (abs+1) ord) (cases e)) of
-                                        Nothing -> pers
-                                        Just(x) -> if (x==Plateforme||x==Metal) 
-                                            then pers 
-                                            else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
-                                                    Nothing->pers
-                                                    Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||case y of Trou _->True) then changeCoord (C (abs+1) ord) pers
-                                                    else case (Map.lookup (C abs ord) (cases e)) of
-                                                        Nothing->pers
-                                                        Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs+1) ord) pers else pers
-                                        |otherwise = pers
+aDroite pers@(Personnage _ (C abs ord)) e 
+    | prop_pre_aDroite pers e =  
+        case (Map.lookup (C abs ord) (cases e)) of
+                Nothing -> pers
+                Just(x) -> if (x==Rail) then changeCoord (C (abs+1) ord) pers
+                            else case (Map.lookup (C (abs+1) ord) (cases e)) of
+                                Nothing -> pers
+                                Just(x) -> if (x==Plateforme||x==Metal) 
+                                    then pers 
+                                    else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
+                                            Nothing->pers
+                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||case y of Trou _->True) then changeCoord (C (abs+1) ord) pers
+                                            else case (Map.lookup (C abs ord) (cases e)) of
+                                                Nothing->pers
+                                                Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs+1) ord) pers else pers
+    |otherwise = pers
 
 --Vérifie si le personnage n'est pas dans une plateforme ou dans du métal, et bien dans l'écran.
 prop_pre_enHaut::Personnage->Ecran->Bool

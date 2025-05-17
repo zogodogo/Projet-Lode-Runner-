@@ -50,15 +50,15 @@ initMoteur = do
   let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
   let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
   let carte5 = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-  let carteRail = Map.union (createRail 4 7) carte5  -- Exemple de carte
+  let carteRail = Map.union (createRail 1 7) carte5  -- Exemple de carte
   let carte = Map.union (createGrandeEchelle 3) carteRail 
   let carteBis = Map.union (createGrandeEchelle 18) (createMetal 19 5)
   let carteBis2 = Map.union (createPlateforme 12 6) carteBis
   let carteFinale = Map.union carteBis2 carte
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
-  let cgardes = [(C 2 11), (C 13 4)] -- Liste vide de gardes au départ
-  let ctresors = [(C 5 1)] -- Liste vide de trésors au départ
-  --let env1 = initEnv (toInteger 50) (toInteger 20) 
+  let cgardes = [ (C 2 11), (C 30 15)] -- Coordonnées initiales des gardes
+  let ctresors = [(C 5 1), (C 31 17)] -- Coordonnées initiales des trésors
+
   let environnement = initEnv2 32 18 cperso cgardes ctresors carteFinale
   return (Moteur environnement EnCours clavier)
 
@@ -98,17 +98,11 @@ modifEtat (Moteur env EnCours _) = case env of
     else case Map.lookup (OID 1) (objets envi) of
       Nothing -> Defaite  -- Joueur disparu
       Just (Perso (Personnage _ (C _ 0))) -> Defaite  -- Joueur bloqué en bas
+      --Just _ -> EnCours
       Just _ -> if gardeMangeJoueur envi then Defaite else EnCours
 modifEtat (Moteur _ etat _) = etat
 
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
-
-
-gardeMangeJoueur::Environnement->Bool
-gardeMangeJoueur env =  Map.foldrWithKey aux False (listePersonnage env) 
-                        where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 1) (objets env)) in if (oid/=(OID 1)&&(coord==coordJoueur)) then True else False
-                              aux _ _ False = False
-                              aux _ _ True = True  
                        
 
 

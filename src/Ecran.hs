@@ -88,7 +88,7 @@ creuse :: Ecran -> Coord -> Ecran
 creuse e c
   | prop_pre_creuse1 e c =
       case Map.lookup c (cases e) of
-        Just Plateforme -> modifierCase c (Trou 10) e  -- Par exemple, compteur initial 3
+        Just Plateforme -> modifierCase c (Trou 2) e  -- Par exemple, compteur initial 3
         _               -> e
   | otherwise = e
 
@@ -117,12 +117,13 @@ prop_pre_rebouche1 e c =
 
 
 --fonction qui à partir d'un écran et d'une coordonnée, renvoit ce même écran avec la case donnée rebouchée.
--- rebouche::Ecran->Coord->Ecran
--- rebouche e c |prop_pre_rebouche1 e c = if Map.lookup c (cases e) == Just(Trou _) then modifierCase c Plateforme e else e
---              |otherwise = e
 rebouche :: Ecran -> Coord -> Ecran
 rebouche e c
-  | prop_pre_rebouche1 e c = modifierCase c Plateforme e
+  | prop_pre_rebouche1 e c = case (Map.lookup c (cases e)) of
+      Just (Trou x) -> if x > 1
+                       then modifierCase c (Trou (x - 1)) e
+                       else modifierCase c Plateforme e
+      _             -> e
   | otherwise = e
 
 --Post-condition de la fonction creuse
