@@ -23,9 +23,6 @@ initEnv::Integer->Integer->Maybe Environnement
 initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
             |otherwise = Nothing
 
---modifierCaseEcranEnv::
-
-
 initEnv2::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
 initEnv2 h l coordPerso listeGarde listeTresor carte = 
     let reponse =  
@@ -114,7 +111,7 @@ prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e &&
 prop_pre_modifierCaseEnv::Coord->Environnement->Bool
 prop_pre_modifierCaseEnv (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
---fonction modifiant la case donnée
+--fonction modifiant la case donnée en l'ajoutant l'objet donné
 modifierCaseEnv::Coord->Maybe Objet->Environnement->Environnement
 modifierCaseEnv coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCaseEnv coord env =
                             case (objet_dans_case coord env) of
@@ -127,8 +124,6 @@ modifierCaseEnv coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCase
                                       Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl) )
                                       Nothing -> env
                                                       |otherwise = env
-
-
 
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode modifierCaseEnv
