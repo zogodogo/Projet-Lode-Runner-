@@ -34,8 +34,8 @@ createPlateformeDef x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],o
 createPlateformeT :: Integer -> Integer -> Integer -> Map Coord Case
 createPlateformeT x y t = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+t)],ord<-[y]]
 
-createRail :: Integer -> Integer -> Map Coord Case
-createRail x y = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+7)],ord<-[y]]
+createRailT :: Integer -> Integer -> Integer -> Map Coord Case
+createRailT x y t = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+t)],ord<-[y]]
 
 createGrandeEchelle :: Integer -> Map Coord Case
 createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[0..(17)]]
@@ -43,34 +43,36 @@ createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[0..(17)
 createEchelleT :: Integer -> Integer -> Integer -> Map Coord Case
 createEchelleT x y t = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[y..(y+t)]]
 
-createMetal :: Integer -> Integer -> Map Coord Case
-createMetal x y = Map.fromList [(C abs ord,Metal)|abs<-[x..(x+4)],ord<-[y]]
+createMetalVertical :: Integer -> Integer -> Map Coord Case
+createMetalVertical x y = Map.fromList [(C abs ord,Metal)|abs<-[x],ord<-[y..(y+1)]]
 
 initCarte :: Map Coord Case
 initCarte = 
   let base = createBase
-  in let grandesEchelles = Map.union (createGrandeEchelle 16) (createGrandeEchelle 3)
-  in let echellesCoté = Map.union (createEchelleT 0 0 6) (createEchelleT 31 0 4)
-  in let plateformesUnique = Map.union (createPlateformeT 1 5 1) (createPlateformeT 2 10 1)
-  in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 22 16 0) (createPlateformeT 23 15 0))(createPlateformeT 24 14 0) 
-  in let plateformesTop = Map.union (createPlateformeDef 11 17) (createPlateformeDef 17 17)
-  in let echelles = Map.union grandesEchelles echellesCoté
-  in let plateformes = Map.union (Map.union plateformesUnique plateformesUnique2) plateformesTop
-  in let carte = Map.union (Map.union plateformes echelles) base
-  in carte
-  -- let carte1 = Map.insert (C 12 0) Echelle createBase 
-  -- in let carte2 = Map.insert (C 12 1) Echelle (createPlateformeDef 3 5)
-  -- in let carte3 = Map.insert (C 12 2) Echelle (createPlateformeDef 10 3)
-  -- in let carte4 = Map.insert (C 12 3) Echelle (createPlateformeDef 2 10)
-  -- in let carte5 = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
-  -- in let carteRail = Map.union (createRail 18 10) carte5  
-  -- in let carte = Map.union (createGrandeEchelle 4) carteRail 
-  -- in let carteBis = Map.union (createGrandeEchelle 17) (createMetal 19 5)
-  -- in let carteBis2 = Map.union (createPlateformeDef 12 6) carteBis
-  -- in let carteFinale = Map.union carteBis2 carte
-  
-  --in carteFinale
 
+  in let grandesEchelles = Map.union (createGrandeEchelle 17) (createGrandeEchelle 3)
+  in let echellesCoté = Map.union (createEchelleT 0 0 6) (createEchelleT 31 0 4)
+  in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 5)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
+  in let echellesPetites = Map.union (Map.union (createEchelleT 6 6 1) (createEchelleT 9 10 0)) (createEchelleT 12 7 0) 
+  in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 12 0 3) (createEchelleT 26 1 3))
+
+  in let plateformesUnique = Map.union (createPlateformeT 1 6 1) (createPlateformeT 1 16 1)
+  in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 23 15 0) (createPlateformeT 24 14 0))(createPlateformeT 25 13 0) 
+  in let plateformesTop = Map.union (createPlateformeT 14 16 2) (createPlateformeDef 18 16)
+  in let plateformesCentre = Map.union (Map.union (createPlateformeDef 8 3) (createPlateformeDef 10 5)) (Map.union (createPlateformeDef 21 7) (createPlateformeT 4 14 2)) 
+  in let lastPlateformes = Map.union (Map.union (createPlateformeT 8 14 0) (createPlateformeT 29 16 1)) (Map.union (createPlateformeT 9 9 2) (createPlateformeT 8 11 0)) 
+
+  in let railGauche = Map.union (Map.union (createRailT 4 4 3) (createRailT 7 6 2)) (createRailT 13 7 3)
+  in let railDroite = Map.union (createRailT 18 10 9) (Map.union (createRailT 26 13 1) (createRailT 30 6 0))
+
+  in let metal = createMetalVertical 29 1
+
+  in let railEchelle = Map.union (Map.union railGauche railDroite) lastEchelles
+  in let echelles = Map.union (Map.union grandesEchelles echellesCoté) (Map.union echellesMoyennes echellesPetites)
+  in let plateformes = Map.union (Map.union plateformesUnique plateformesUnique2) (Map.union plateformesTop (Map.union plateformesCentre lastPlateformes))
+  in let carte1 = Map.union (Map.union plateformes echelles) (Map.union railEchelle base)
+  in let carte = Map.union metal carte1 
+  in carte
 
 initMoteur :: IO Moteur
 initMoteur = do
