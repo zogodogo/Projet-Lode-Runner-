@@ -29,6 +29,15 @@ genPersonnage = do
   c <- genCoord
   return (Personnage t c)
 
+genPersonnageValide :: Ecran -> Gen Personnage
+genPersonnageValide e@(Ecran h l cases) = do
+  let coordValides = Map.keys (Map.filter (\c -> c /= Plateforme && c /= Metal) cases)
+  if null coordValides
+    then return (Personnage (G 0) (C 0 0))  -- fallback
+    else do
+      c <- elements coordValides
+      return (Personnage (G 0) c)
+
 
 -- Génère une case aléatoire (sans Trou, pour simplifier ici)
 genCase :: Gen Case
@@ -58,38 +67,36 @@ specChangeCoord = do
 
 --Comment faire les tests de déplacements? car si on fait aléatoirement on se retrouve avec 
 --des joueurs dans des plateformes ou autres situations normalement impossibles                   
-{-
-specAGauche = do
-    describe "aGauche" $ do
-        it "déplace le personnage à gauche" $ do
-            forAll genPersonnage $ \p@(Personnage t (C x y)) -> do
-                let e = Ecran 3 3 (Map.fromList [(C x y, Vide), (C (x-1) y, Plateforme)])
-                let p' = aGauche p e
-                p' `shouldBe` (Personnage t (C (x-1) y))
-    
-    describe "aGauche" $ do 
-        it "vérifie la propriété de pré-condition" $ do
-            forAll genPersonnage $ \p@(Personnage t (C x y)) -> do
-                forAll genEcran $ \e@(Ecran h l m) -> do
-                    prop_pre_aGauche p e `shouldBe` True
-                
 
-specADroite = do
-    describe "aDroite" $ do
-        it "déplace le personnage à droite" $ do
-            forAll genPersonnage $ \p@(Personnage t (C x y)) -> do
-                let e = Ecran 2 1 (Map.fromList [(C x y, Vide), (C (x+1) y, Plateforme)])
-                let p' = aDroite p e
-                p' `shouldBe` (Personnage t (C (x+1) y))
+specAGauche = describe "aGauche" $ do
+  it "déplace le personnage à gauche (si possible)" $
+    forAll genEcran $ \e ->
+      forAll (genPersonnageValide e) $ \p@(Personnage t (C x y)) ->
+        let e' = modifierCase (C (x-1) y) Vide e
+            p'@(Personnage _ (C x1 y1)) = aGauche p e'
+        in (C x1 y1) `shouldSatisfy` (\(C x' y') -> x' <= x && y' == y)
 
-    describe "aDroite" $ do
-        it "vérifie la propriété de pré-condition" $ do
-            forAll genPersonnage $ \p@(Personnage t (C x y)) -> do
-                forAll genEcran $ \e@(Ecran h l m) -> do
-                    prop_pre_aDroite p e `shouldBe` True-}
+  it "vérifie prop_pre_aGauche" $
+    forAll genEcran $ \e ->
+      forAll (genPersonnageValide e) $ \p ->
+        prop_pre_aGauche p e `shouldBe` True
+
+specADroite = describe "aDroite" $ do
+  it "déplace le personnage à droite (si possible)" $
+    forAll genEcran $ \e ->
+      forAll (genPersonnageValide e) $ \p@(Personnage t (C x y)) ->
+        let e' = modifierCase (C (x+1) y) Vide e
+            p'@(Personnage _ (C x1 y1)) = aDroite p e'
+        in (C x1 y1) `shouldSatisfy` (\(C x' y') -> x' >= x && y' == y)
+
+  it "vérifie prop_pre_aDroite" $
+    forAll genEcran $ \e ->
+      forAll (genPersonnageValide e) $ \p ->
+        prop_pre_aDroite p e `shouldBe` True
+
 
 deplacementSpec =  do
     specInitPers
     specChangeCoord
-    --specAGauche
-    --specADroite
+    specAGauche
+    specADroite
