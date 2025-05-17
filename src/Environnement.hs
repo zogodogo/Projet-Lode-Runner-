@@ -164,9 +164,15 @@ prop_pre_supprimerObjet2 c env = case (objet_dans_case c env) of
                                 Just(_) -> True
                                 Nothing -> False
 
---fonction supprimant l'objet contenu dans la case donnée en argument
+--vérifie que l'objet à supprimer n'est pas un personnage.
+prop_pre_supprimerObjet3::Coord->Environnement->Bool
+prop_pre_supprimerObjet3 c env = case (objet_dans_case c env) of
+                                Just(Perso(_))->False
+                                _->True
+
+--fonction supprimant l'objet contenu dans la case donnée en argument excepté les personnages
 supprimerObjet::Coord->Environnement->Environnement
-supprimerObjet c env |prop_pre_supprimerObjet1 c env&&prop_pre_supprimerObjet2 c env = modifierCaseEnv c Nothing env
+supprimerObjet c env |prop_pre_supprimerObjet1 c env&&prop_pre_supprimerObjet2 c env && prop_pre_supprimerObjet3 c env= modifierCaseEnv c Nothing env
                      |otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode supprimerObjet

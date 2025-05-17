@@ -70,8 +70,9 @@ handleEvents (EventKey touche Down _ _) m@(Moteur (Just env) etat clavier) = m{c
 handleEvents (EventKey touche Up _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.delete touche clavier}
 handleEvents _ m = m
 
-update :: Float -> Moteur -> Moteur
-update _ m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
+
+updateClavier :: Moteur -> Moteur
+updateClavier m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
                                                           where aux rep touche = if(isKeyDown touche clavier) then touche else rep 
                                                           in let nvEnv = case toucheAppuie of
                                                                         SpecialKey KeyLeft  -> comportementJoueur (Mouvement (Move aGauche)) (OID 1) (fromJust env)
@@ -79,16 +80,28 @@ update _ m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') 
                                                                         SpecialKey KeyUp    -> comportementJoueur (Mouvement (Move enHaut)) (OID 1) (fromJust env)
                                                                         SpecialKey KeyDown  -> comportementJoueur (Mouvement (Move enBas)) (OID 1) (fromJust env)
                                                                         _ -> comportementJoueur (Rien) (OID 1) (fromJust env)
-                                      in let reponse = (Moteur (Just nvEnv) etat clavier) in (updateAllGardes reponse)
+                                      in (Moteur (Just nvEnv) etat clavier)
 
-checkFin:: Moteur -> Etat
-checkFin moteur@(Moteur Nothing _ _) = Defaite
-checkFin (Moteur (Just env) _ _) = if ((countTresor env) == 0) then Victoire else EnCours
+--fonction mettant à jour le moteur donné
+update::Float->Moteur->Moteur
+update _ m@(Moteur _ etat _) = case etat of
+                                      Defaite -> m --Afficher "Défaite"
+                                      Victoire -> m --Afficher "Victoire"
+                                      EnCours -> let nvmoteur = (updateAllGardes(updateClavier m)) in 
+                                        (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
+                                                 
 
-endGame :: Moteur -> Moteur
-endGame m = m { etat = checkFin m } -- Met à jour l'état du moteur
+modifEtat :: Moteur -> Etat
+modifEtat (Moteur env EnCours _) = case env of
+  Nothing -> Defaite
+  Just envi ->
+    if countTresor envi == 0 then Victoire
+    else case Map.lookup (OID 1) (objets envi) of
+      Nothing -> Defaite  -- Joueur disparu
+      Just (Perso (Personnage _ (C _ 0))) -> Defaite  -- Joueur bloqué en bas
+      Just _ -> EnCours
+modifEtat (Moteur _ etat _) = etat
 
---Il faut ajouter la gestion de la defaite
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
 
 
