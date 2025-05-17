@@ -13,7 +13,6 @@ prop_pre_creuseAGauche1 oid env = case (Map.lookup oid (objets env)) of
                                     Just(Perso(Personnage _ (C abs ord)))-> prop_pre_creuse1 (ecran env) (C (abs-1) (ord-1))
                                     Nothing-> False
 
-
 --Creuse à la gauche du personnage donné si possible
 creuseAGaucheEnv::ObjetID->Environnement->Environnement
 creuseAGaucheEnv oid env@(Env ecran nb objets empl) |prop_pre_creuseAGauche1 oid env = case (Map.lookup oid objets) of
@@ -27,6 +26,11 @@ creuseAGaucheEnv oid env@(Env ecran nb objets empl) |prop_pre_creuseAGauche1 oid
                                                                                                                                                     Nothing-> env 
                                                     |otherwise = env                                                                               
 
+--vérifie que l'invariant de la fonction creuse est bien respecté
+prop_pre_creuseADroite1::ObjetID->Environnement->Bool
+prop_pre_creuseADroite1 oid env = case (Map.lookup oid (objets env)) of
+                                    Just(Perso(Personnage _ (C abs ord)))-> prop_pre_creuse1 (ecran env) (C (abs+1) (ord-1))
+                                    Nothing-> False
 
 --Creuse à la droite du personnage donné si possible
 creuseADroiteEnv::ObjetID->Environnement->Environnement

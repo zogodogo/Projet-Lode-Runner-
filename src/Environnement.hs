@@ -1,7 +1,5 @@
 module Environnement where
 
---Monad (Etat Ecran)
---do dans Maybe ? 
 import Data.Map
 import qualified Data.Map as Map
 import Deplacement
@@ -17,12 +15,17 @@ data Environnement = Env {
                     objets:: Map ObjetID Objet,
                     emplacements::Map Coord ObjetID 
                     }
- 
+
+--pré-condition de la fonction initEnv
+prop_pre_initEnv::Integer->Integer->Bool
+prop_pre_initEnv h l = h>0&&l>0
+
 --initialise un environnement avec un écran de longueur et de largeur données 
 initEnv::Integer->Integer->Maybe Environnement
-initEnv h l |h>0&&l>0 = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
+initEnv h l |prop_pre_initEnv h l = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
             |otherwise = Nothing
 
+--initialise un environnement
 initEnv2::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
 initEnv2 h l coordPerso listeGarde listeTresor carte = 
     let reponse =  
@@ -32,6 +35,11 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
             (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
     in if prop_inv_final_env7 reponse then Just reponse else Just reponse
 
+--post-condition de initEnv
+prop_post_initEnv::Integer->Integer->Bool
+prop_post_initEnv h l = case (initEnv h l) of
+                        Just(env)-> prop_inv_final_ecran4 (ecran env)
+                        Nothing->True
 
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToGarde [] _ = Map.empty
@@ -101,11 +109,9 @@ prop_inv_env6 env = Map.foldrWithKey aux True (listePersonnage env)
                                                                     Nothing->False
                               aux _ _ False = False
 
-
 --Invariant final pour les environnements
 prop_inv_final_env7::Environnement->Bool
 prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e && prop_inv_env4 e && prop_inv_env5 e && prop_inv_env6 e
-
 
 --vérifie que la case modifiée est bien dans l'écran de l'environnement
 prop_pre_modifierCaseEnv::Coord->Environnement->Bool
@@ -124,7 +130,6 @@ modifierCaseEnv coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCase
                                       Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl) )
                                       Nothing -> env
                                                       |otherwise = env
-
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode modifierCaseEnv
 prop_post_modifierCaseEnv::Coord->Maybe Objet->Environnement->Bool
@@ -179,19 +184,8 @@ prop_pre_depl_Env::Move->ObjetID->Environnement->Bool
 prop_pre_depl_Env _ oid env = boolPersonnage oid env
 
 --déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
--- deplEnv::Move->ObjetID->Environnement->Environnement
--- deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env = 
---                                             let Perso(perso) = fromJust(Map.lookup oid objets) in 
---                                             let Personnage _ ancCoord = perso in
---                                             let nvperso = fct perso ecran in
---                                             let Personnage _ nvCoord = nvperso in
---                                             Env ecran nb (Map.insert oid (Perso(nvperso)) objets) 
---                                             (if ancCoord==nvCoord then empl else (Map.delete ancCoord (Map.insert nvCoord oid empl)))
---                                                         |otherwise=env
-
---déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
 deplEnv::Move->ObjetID->Environnement->Environnement
-deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid env =
+deplEnv m@(Move fct) oid env@(Env ecran _ objets _) |prop_pre_depl_Env m oid env =
                                             let Perso(perso) = fromJust(Map.lookup oid objets) 
                                                 Personnage _ ancCoord = perso 
                                                 nvperso = fct perso ecran 
@@ -200,12 +194,17 @@ deplEnv m@(Move fct) oid env@(Env ecran nb objets empl) |prop_pre_depl_Env m oid
                                                 else let (Env ecran2 nb2 objets2 empl2) = (supprimerObjet nvCoord env) 
                                                 in (Env ecran2 nb2 (Map.insert oid (Perso(nvperso)) objets2) empl2)
 
+--fonction comptant le nombre de trésors encore en jeu
 countTresor::Environnement->Integer
 countTresor env = Map.foldrWithKey step 0 (objets env)
                     where step _ Tresor acc = acc + 1
                           step _ _ acc = acc
 
+--vérifie si l'environnement donné est valide
+prop_pre_gardeMangeJoueur::Environnement->Bool
+prop_pre_gardeMangeJoueur e = prop_inv_final_env7 e
 
+--vrai si un des gardes est dans la même case qu'un joueur
 gardeMangeJoueur::Environnement->Bool
 gardeMangeJoueur env =  Map.foldrWithKey aux False (listePersonnage env) 
                         where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 1) (objets env)) in if (oid/=(OID 1)&&(coord==coordJoueur)) then True else False
