@@ -63,7 +63,7 @@ render (longueurEcran', hauteurEcran') perso garde tresor (Moteur (Just (Env ecr
           Just (Perso (Personnage typeP _)) ->
             let pic = case typeP of
                         J -> perso
-                        G -> garde
+                        G _ -> garde
             in acc <> placeAt coord pic
           Just Tresor -> let pic = tresor
             in acc <> placeAt coord pic

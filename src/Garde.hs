@@ -13,19 +13,21 @@ dist a b = abs (a-b)
 
 
 depGardes::Personnage->Coord->Environnement->Personnage
-depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases) _ _ _) = 
+depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases) _ _ empl) = 
     case (Map.lookup (C abs ord) cases) of
         Just x -> case x of
             Echelle -> case (Map.lookup (C abs (ord-1)) cases) of
                 Nothing -> pers
                 Just y -> if (y==Plateforme||y==Metal)  then depDiagonal pers cible ecran 
                             else depEchelle pers cible ecran
-            (Trou _) -> depInTrou pers cible (rebouche ecran (C abs ord))
+            (Trou _) -> depInTrou pers cible ecran
             Rail -> depHorizontal pers cible ecran
+            Plateforme -> depSortTrou pers cible
             _ -> case (Map.lookup (C abs (ord-1)) cases) of
                 Nothing -> pers
                 Just y -> if (y==Plateforme||y==Metal) then depHorizontal pers cible ecran
                             else if (y == Echelle) then depDiagonal pers cible ecran 
+                            else if (case y of Trou _->True;_->False) then if (Map.lookup (C abs (ord-1)) empl)==Nothing then enBas (Personnage (G 10) (C abs ord)) ecran else depHorizontal pers cible ecran
                             else enBas pers ecran
         Nothing -> pers
 
@@ -42,9 +44,9 @@ depEchelle p@(Personnage _ (C abs ord)) (C abs2 ord2) ecran
 --Quand garde dans rail ou sur non libre alors aller en direction de perso
 depHorizontal::Personnage->Coord->Ecran->Personnage
 depHorizontal (Personnage _ (C abs ord)) (C abs2 ord2) ecran
-    | abs2 > abs = aDroite (Personnage G (C abs ord)) ecran
-    | abs2 < abs = aGauche (Personnage G (C abs ord)) ecran
-    |otherwise = Personnage G (C abs ord) -- Si le joueur est sur la même case, ne pas bouger
+    | abs2 > abs = aDroite (Personnage (G 0) (C abs ord)) ecran
+    | abs2 < abs = aGauche (Personnage (G 0) (C abs ord)) ecran
+    |otherwise = Personnage (G 0)(C abs ord) -- Si le joueur est sur la même case, ne pas bouger
     
 
 
@@ -57,11 +59,10 @@ depDiagonal p@(Personnage _ (C abs ord)) c@(C abs2 ord2) ecran  =
 
 
 depInTrou::Personnage->Coord->Ecran->Personnage
-depInTrou p@(Personnage _ (C abs ord)) c ecran = case (Map.lookup (C abs ord) (cases ecran)) of
-    Just (Trou _) -> p
+depInTrou p@(Personnage (G tempsRestant) (C abs ord)) c ecran = case (Map.lookup (C abs ord) (cases ecran)) of
+    Just (Trou _) -> if tempsRestant==1 then depSortTrou p c else Personnage (G (tempsRestant-1)) (C abs ord)
     Just Plateforme -> depSortTrou p c
-    otherwise -> p
-
+    _ -> p
 
 --Quand garde dans un trou depuis assez longtemps il sort en direction du perso
 depSortTrou :: Personnage -> Coord -> Personnage

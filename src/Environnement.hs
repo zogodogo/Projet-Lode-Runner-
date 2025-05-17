@@ -35,7 +35,7 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
 
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToGarde [] _ = Map.empty
-coordToGarde (c:cs) x = Map.insert (OID x) (Perso (Personnage G c)) (coordToGarde cs (x+1))
+coordToGarde (c:cs) x = Map.insert (OID x) (Perso (Personnage (G 0) c)) (coordToGarde cs (x+1))
 
 coordToTresor:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToTresor [] _ = Map.empty

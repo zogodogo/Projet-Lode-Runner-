@@ -3,7 +3,7 @@ module Deplacement where
 import Ecran
 import qualified Data.Map as Map
 
-data TypePersonnage = J| G deriving(Eq)
+data TypePersonnage = J| G Integer deriving(Eq)
 data Personnage = Personnage TypePersonnage Coord deriving(Eq)
 newtype Move = Move (Personnage->Ecran->Personnage)
 

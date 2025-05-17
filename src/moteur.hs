@@ -111,7 +111,7 @@ update::Float->Moteur->Moteur
 update _ m@(Moteur _ etat _) = case etat of
                                       Defaite -> m --Afficher "Défaite"
                                       Victoire -> m --Afficher "Victoire"
-                                      EnCours -> let nvmoteur =updateTrous (updateAllGardes(updateClavier m)) in
+                                      EnCours -> let nvmoteur =updateAllGardes(updateTrous(updateClavier m)) in
                                         (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
                                                  
 modifEtat :: Moteur -> Etat
@@ -141,7 +141,7 @@ updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
       -- Mise à jour des objets
           (newObjets, newEmp) = Map.foldrWithKey
             (\oid obj (accObj, accEmp) -> case obj of
-                Perso pers@(Personnage G _) ->
+                Perso pers@(Personnage (G _) _) ->
                   let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
                       accObj' = Map.insert oid (Perso newPers) accObj
                       oldCoord = getCoordPerso pers
