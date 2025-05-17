@@ -32,6 +32,14 @@ createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1
 createPlateforme :: Integer -> Integer -> Map Coord Case
 createPlateforme x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
 
+createRail :: Integer -> Integer -> Map Coord Case
+createRail x y = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+7)],ord<-[y]]
+
+createGrandeEchelle :: Integer -> Map Coord Case
+createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[0..(17)]]
+
+createMetal :: Integer -> Integer -> Map Coord Case
+createMetal x y = Map.fromList [(C abs ord,Metal)|abs<-[x..(x+4)],ord<-[y]]
 
 initMoteur :: IO Moteur
 initMoteur = do
@@ -41,12 +49,17 @@ initMoteur = do
   let carte2 = Map.insert (C 15 1) Echelle (createPlateforme 3 5) -- Exemple de carte
   let carte3 = Map.insert (C 15 2) Echelle (createPlateforme 10 3)
   let carte4 = Map.insert (C 15 3) Echelle (createPlateforme 2 10)
-  let carte = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
+  let carte5 = Map.union (Map.union (Map.union carte4 carte3) carte2) carte1
+  let carteRail = Map.union (createRail 4 7) carte5  -- Exemple de carte
+  let carte = Map.union (createGrandeEchelle 3) carteRail 
+  let carteBis = Map.union (createGrandeEchelle 18) (createMetal 19 5)
+  let carteBis2 = Map.union (createPlateforme 12 6) carteBis
+  let carteFinale = Map.union carteBis2 carte
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
   let cgardes = [(C 2 11), (C 13 4)] -- Liste vide de gardes au départ
   let ctresors = [(C 5 1)] -- Liste vide de trésors au départ
   --let env1 = initEnv (toInteger 50) (toInteger 20) 
-  let environnement = initEnv2 32 18 cperso cgardes ctresors carte
+  let environnement = initEnv2 32 18 cperso cgardes ctresors carteFinale
   return (Moteur environnement EnCours clavier)
 
 

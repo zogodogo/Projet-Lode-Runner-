@@ -30,14 +30,6 @@ depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases)
         Nothing -> pers
 
 
-
---Quand dans une echelle si perso principal en haut alors monter sinon descendre
--- depEchelle::Personnage->Coord->Ecran->Personnage
--- depEchelle (Personnage _ (C abs ord)) (C _ ord2) ecran = 
---     if (ord2 > ord) then enHaut (Personnage G (C abs ord)) ecran
---     else if (ord2 < ord) then enBas (Personnage G (C abs ord)) ecran
---     else Personnage G (C abs ord) -- Si le joueur est sur la même case, ne pas bouger
-
 depEchelle :: Personnage -> Coord -> Ecran -> Personnage
 depEchelle p@(Personnage _ (C abs ord)) (C abs2 ord2) ecran
   | ord2 > ord = enHaut p ecran
