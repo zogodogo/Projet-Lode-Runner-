@@ -44,7 +44,7 @@ aGauche pers@(Personnage _ (C abs ord)) e
                                         then pers 
                                         else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
                                             Nothing-> pers
-                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||(case y of Trou _->True)) 
+                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||(case y of Trou _->True;_->False)) 
                                                         then changeCoord (C (abs-1) ord) pers
                                                         else case (Map.lookup (C abs ord) (cases e)) of
                                                             Nothing->pers
@@ -71,7 +71,7 @@ aDroite pers@(Personnage _ (C abs ord)) e
                                     then pers 
                                     else case (Map.lookup (C (abs) (ord-1)) (cases e)) of
                                             Nothing->pers
-                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||case y of Trou _->True) then changeCoord (C (abs+1) ord) pers
+                                            Just(y)-> if(y==Metal||y==Plateforme||y==Echelle||(case y of Trou _->True;_->False)) then changeCoord (C (abs+1) ord) pers
                                             else case (Map.lookup (C abs ord) (cases e)) of
                                                 Nothing->pers
                                                 Just(z)->if(z==Echelle||z==Rail) then changeCoord (C (abs+1) ord) pers else pers

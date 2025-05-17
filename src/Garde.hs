@@ -54,7 +54,7 @@ depHorizontal (Personnage _ (C abs ord)) (C abs2 ord2) ecran
 -- si dist x plus petite alors dep horizontal sinon depVertical
 depDiagonal::Personnage->Coord->Ecran->Personnage
 depDiagonal p@(Personnage _ (C abs ord)) c@(C abs2 ord2) ecran  = 
-    if ((dist abs abs2) >= (dist ord ord2)) then depEchelle p c ecran 
+    if ((dist abs abs2) <= (dist ord ord2)) then depEchelle p c ecran 
     else depHorizontal p c ecran -- Si le joueur est sur la même case, ne pas bouger
 
 
