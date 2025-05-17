@@ -38,7 +38,7 @@ createRailT :: Integer -> Integer -> Integer -> Map Coord Case
 createRailT x y t = Map.fromList [(C abs ord,Rail)|abs<-[x..(x+t)],ord<-[y]]
 
 createGrandeEchelle :: Integer -> Map Coord Case
-createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[0..(17)]]
+createGrandeEchelle x = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[1..(17)]]
 
 createEchelleT :: Integer -> Integer -> Integer -> Map Coord Case
 createEchelleT x y t = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[y..(y+t)]]
@@ -51,10 +51,10 @@ initCarte =
   let base = createBase
 
   in let grandesEchelles = Map.union (createGrandeEchelle 17) (createGrandeEchelle 3)
-  in let echellesCoté = Map.union (createEchelleT 0 0 6) (createEchelleT 31 0 4)
+  in let echellesCoté = Map.union (createEchelleT 0 1 6) (createEchelleT 31 1 4)
   in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 5)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
   in let echellesPetites = Map.union (Map.union (createEchelleT 6 6 1) (createEchelleT 9 10 0)) (createEchelleT 12 7 0) 
-  in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 12 0 3) (createEchelleT 26 1 3))
+  in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 12 1 3) (createEchelleT 26 1 3))
 
   in let plateformesUnique = Map.union (createPlateformeT 1 6 1) (createPlateformeT 1 16 1)
   in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 23 15 0) (createPlateformeT 24 14 0))(createPlateformeT 25 13 0) 
@@ -111,7 +111,7 @@ update::Float->Moteur->Moteur
 update _ m@(Moteur _ etat _) = case etat of
                                       Defaite -> m --Afficher "Défaite"
                                       Victoire -> m --Afficher "Victoire"
-                                      EnCours -> let nvmoteur = (updateAllGardes(updateClavier m)) in 
+                                      EnCours -> let nvmoteur =updateTrous (updateAllGardes(updateClavier m)) in
                                         (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
                                                  
 modifEtat :: Moteur -> Etat
@@ -128,13 +128,14 @@ modifEtat (Moteur _ etat _) = etat
 
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
                        
-
+updateTrous::Moteur->Moteur
+updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (nbObjets (fromJust env)) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
 
 updateAllGardes :: Moteur -> Moteur
 updateAllGardes moteur@(Moteur Nothing _ _) = moteur
 updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) _ _) =
-  let ecran' = updateTrous ecran
-  in case Map.lookup (OID 1) objets of
+  let ecran' = ecran in
+  case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
       let env' = env { ecran = ecran' }
       -- Mise à jour des objets
