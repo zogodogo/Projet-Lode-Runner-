@@ -6,29 +6,7 @@ import Deplacement
 import Ecran
 import qualified Data.Map as Map
 
-instance Arbitrary TypePersonnage where
-  arbitrary = elements [J, G]
-
-instance Show TypePersonnage where
-  show J = "J"
-  show G = "G"
-
-instance Show Personnage where
-  show (Personnage t (C x y)) = "Personnage " ++ show t ++ " (" ++ show x ++ ", " ++ show y ++ ")"
-
-instance Show Ecran where
-  show (Ecran h l m) = "Ecran (" ++ show h ++ "x" ++ show l ++ ") " ++ show (Map.toList m)
-
-instance Show Coord where
-  show (C x y) = "(" ++ show x ++ ", " ++ show y ++ ")"
-
-
-instance Arbitrary Personnage where
-  arbitrary = do
-    t <- arbitrary
-    x <- choose (0, 10)
-    y <- choose (0, 10)
-    return $ Personnage t (C x y)
+import InstanceTest
 
 genEcran :: Gen Ecran
 genEcran = do
@@ -47,9 +25,10 @@ genCoord = do
 -- Génère un personnage valide
 genPersonnage :: Gen Personnage
 genPersonnage = do
-  t <- elements [J, G]
+  t <- arbitrary
   c <- genCoord
   return (Personnage t c)
+
 
 -- Génère une case aléatoire (sans Trou, pour simplifier ici)
 genCase :: Gen Case

@@ -29,6 +29,7 @@ library
       Ecran
       Environnement
       Garde
+      InstanceTest
       Joueur
       Keyboard
       Moteur
@@ -71,6 +72,7 @@ test-suite LodeRunner-test
   other-modules:
       DeplacementSpec
       EcranSpec
+      GardeSpec
       Paths_LodeRunner
   autogen-modules:
       Paths_LodeRunner
