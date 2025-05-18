@@ -19,6 +19,11 @@ data Ecran = Ecran {
 prop_pre_initEcran::Integer->Integer->Bool
 prop_pre_initEcran h l = h>0&&l>0
 
+--vérifie que l'écran peut être initialisé avec la hauteur et la largeur données ainsi qu'avec l'ensemble des cases données
+prop_pre_initEcran2 :: Integer -> Integer -> Map Coord Case -> Bool
+prop_pre_initEcran2 h l m =
+  prop_pre_initEcran h l && prop_inv_coord_ecran3 (Ecran h l m)
+
 --initialise un écran à partir d'une longueur et d'une largeur ainsi que d'une dictionnaire représentant les cases
 initEcran2::Integer->Integer->(Map Coord Case)->Maybe Ecran
 initEcran2 h l m | prop_pre_initEcran h l = let reponse = (Ecran h l m) in if prop_inv_final_ecran4 reponse then (Just reponse) else Nothing
@@ -29,7 +34,7 @@ initEcran::Integer->Integer->Maybe Ecran
 initEcran h l |prop_pre_initEcran h l = Just(Ecran h l (Map.fromList [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]]))
               |otherwise = Nothing
 
---post-condition de initEcran
+--post-condition de initEcran et de initEcran2
 prop_post_initEcran::Integer->Integer->Bool
 prop_post_initEcran h l = case (initEcran h l) of
                           Just(Ecran h' l' _)->h'==h&&l'==l
@@ -129,7 +134,6 @@ prop_post_updateTrousEcran e = let nvecran = updateTrousEcran e in
                               Map.foldl' aux True (cases nvecran)
                                 where aux True c = prop_post_updateTrou_final c
                                       aux False _ = False
-
 
 --vérifie que si la case est un trou, alors son temps restant est bien positif.
 prop_pre_updateTrou :: Case -> Bool

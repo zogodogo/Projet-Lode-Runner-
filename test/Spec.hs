@@ -5,6 +5,6 @@ import qualified GardeSpec as GS
 
 main::IO()
 main = hspec $ do
-    --ES.ecranSpec
+    ES.ecranSpec
     DS.deplacementSpec
     GS.gardeSpec
