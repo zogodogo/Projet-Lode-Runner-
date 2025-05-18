@@ -73,6 +73,7 @@ test-suite LodeRunner-test
       DeplacementSpec
       EcranSpec
       GardeSpec
+      JoueurSpec
       Paths_LodeRunner
   autogen-modules:
       Paths_LodeRunner

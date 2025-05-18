@@ -8,15 +8,6 @@ A faire :
 éditeur de map, version "continue du jeu", version 3D).
 -Checker les lois ???
 
-Dans le rapport, 4 parties:
--Manuel d'utilisation
-- Les prop du projet.
--Tests et explications de leurs générateurs.
--Description projet, extensions, points importants de l'implémentation (mettre du code ?).
--Difficultés rencontrées.
--Points forts du projet.
-
-
 
 Functor -> fmap <$>
 SemiGroup => Monoid -> Quand on veut concatener => mempty et <>.
@@ -28,3 +19,10 @@ Quand on veut faire par exemple appliquer une fonction sans contexte sur 2 élé
 -Applicative=>Monad : (>>=)::m a -> (a -> m b) -> m b => Combiner des fonctions dans un contexte
 
 
+Il manque : 
+-Deplacement + Deplacement Spec + Déplacement dans rapport (à modifier) + DéplacementSpec dans le rapport
+-1 2 3 4 pour env
+-2 3 4 pour Joueur
+-Tout pour Moteur 
+-Tout pour Keyboard
+-Tout pour Main

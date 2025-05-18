@@ -7,7 +7,7 @@ import Ecran
 import Data.Maybe(fromJust)
 
 data Objet = Perso Personnage | Tresor 
-newtype ObjetID = OID Integer deriving(Eq,Ord)
+newtype ObjetID = OID Integer deriving(Eq,Ord,Show)
 
 data Environnement = Env {
                     ecran::Ecran,

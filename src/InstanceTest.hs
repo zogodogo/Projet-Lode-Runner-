@@ -14,7 +14,6 @@ import Moteur
 instance Arbitrary TypePersonnage where
   arbitrary = oneof [return J, G <$> choose (0, 10)]
 
-
 instance Show TypePersonnage where
   show J = "J"
   show (G n) = "G " ++ show n
@@ -39,3 +38,4 @@ instance Arbitrary Personnage where
 
 instance Show Environnement where
   show (Env ecran _ _ _) = "Environnement " ++ show ecran
+
