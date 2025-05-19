@@ -37,8 +37,7 @@ aGauche pers@(Personnage _ (C abs ord)) e
     | prop_pre_aGauche pers e = 
         case (Map.lookup (C abs ord) (cases e)) of
             Nothing -> pers
-            Just(x) -> if (x==Rail) then changeCoord (C (abs-1) ord) pers
-                        else case (Map.lookup (C (abs-1) ord) (cases e)) of
+            Just(x) ->  case (Map.lookup (C (abs-1) ord) (cases e)) of
                             Nothing -> pers
                             Just(x) -> if (x==Plateforme||x==Metal) 
                                         then pers 

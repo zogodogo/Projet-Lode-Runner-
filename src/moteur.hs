@@ -65,15 +65,15 @@ initCarte =
   let base = createBase
 
   in let grandesEchelles = Map.union (createGrandeEchelle 17) (createGrandeEchelle 3)
-  in let echellesCoté = Map.union (createEchelleT 0 1 6) (createEchelleT 31 1 4)
-  in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 3)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
+  in let echellesCoté = Map.union (createEchelleT 0 0 6) (createEchelleT 31 0 4)
+  in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 5)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
   in let echellesPetites = Map.union (Map.union (createEchelleT 6 6 1) (createEchelleT 9 10 0)) (createEchelleT 12 7 0) 
-  in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 12 1 3) (createEchelleT 26 1 3))
+  in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 13 0 3) (createEchelleT 26 1 3))
 
   in let plateformesUnique = Map.union (createPlateformeT 1 6 1) (createPlateformeT 1 16 1)
   in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 23 15 0) (createPlateformeT 24 14 0))(createPlateformeT 25 13 0) 
   in let plateformesTop = Map.union (createPlateformeT 14 16 2) (createPlateformeDef 18 16)
-  in let plateformesCentre = Map.union (Map.union (createPlateformeT 8 3 2) (createPlateformeDef 10 5)) (Map.union (createPlateformeDef 21 7) (createPlateformeT 4 14 2)) 
+  in let plateformesCentre = Map.union (Map.union (createPlateformeDef 8 3) (createPlateformeDef 10 5)) (Map.union (createPlateformeDef 21 7) (createPlateformeT 4 14 2)) 
   in let lastPlateformes = Map.union (Map.union (createPlateformeT 8 14 0) (createPlateformeT 29 16 1)) (Map.union (createPlateformeT 9 9 2) (createPlateformeT 8 11 0)) 
 
   in let railGauche = Map.union (Map.union (createRailT 4 4 3) (createRailT 7 6 2)) (createRailT 13 7 3)
@@ -88,6 +88,7 @@ initCarte =
   in let carte = Map.union metal carte1 
   in carte
 
+
 --initialisation de notre moteur pour la fonction play de Gloss
 initMoteur :: IO Moteur
 initMoteur = do
@@ -95,7 +96,7 @@ initMoteur = do
   let carte = initCarte -- Exemple de carte
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
   let cgardes = [ (C 2 11), (C 30 15)] -- Coordonnées initiales des gardes
-  let ctresors = [(C 5 1), (C 30 17)] -- Coordonnées initiales des trésors
+  let ctresors = [(C 30 1), (C 30 17), (C 2 17), (C 21 8), (C 10 6)] -- Coordonnées initiales des trésors
 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
   return (Moteur environnement EnCours clavier)
