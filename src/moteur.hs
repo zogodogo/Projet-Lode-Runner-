@@ -66,14 +66,14 @@ initCarte =
 
   in let grandesEchelles = Map.union (createGrandeEchelle 17) (createGrandeEchelle 3)
   in let echellesCoté = Map.union (createEchelleT 0 1 6) (createEchelleT 31 1 4)
-  in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 5)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
+  in let echellesMoyennes = Map.union (Map.union (createEchelleT 7 10 5) (createEchelleT 13 10 3)) (Map.union (createEchelleT 28 10 6) (createEchelleT 29 6 3))
   in let echellesPetites = Map.union (Map.union (createEchelleT 6 6 1) (createEchelleT 9 10 0)) (createEchelleT 12 7 0) 
   in let lastEchelles = Map.union (Map.union (createEchelleT 27 4 1) (createEchelleT 28 5 1)) (Map.union (createEchelleT 12 1 3) (createEchelleT 26 1 3))
 
   in let plateformesUnique = Map.union (createPlateformeT 1 6 1) (createPlateformeT 1 16 1)
   in let plateformesUnique2 = Map.union (Map.union (createPlateformeT 23 15 0) (createPlateformeT 24 14 0))(createPlateformeT 25 13 0) 
   in let plateformesTop = Map.union (createPlateformeT 14 16 2) (createPlateformeDef 18 16)
-  in let plateformesCentre = Map.union (Map.union (createPlateformeDef 8 3) (createPlateformeDef 10 5)) (Map.union (createPlateformeDef 21 7) (createPlateformeT 4 14 2)) 
+  in let plateformesCentre = Map.union (Map.union (createPlateformeT 8 3 2) (createPlateformeDef 10 5)) (Map.union (createPlateformeDef 21 7) (createPlateformeT 4 14 2)) 
   in let lastPlateformes = Map.union (Map.union (createPlateformeT 8 14 0) (createPlateformeT 29 16 1)) (Map.union (createPlateformeT 9 9 2) (createPlateformeT 8 11 0)) 
 
   in let railGauche = Map.union (Map.union (createRailT 4 4 3) (createRailT 7 6 2)) (createRailT 13 7 3)
@@ -98,6 +98,17 @@ initMoteur = do
   let ctresors = [(C 5 1), (C 30 17)] -- Coordonnées initiales des trésors
 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
+  return (Moteur environnement EnCours clavier)
+
+initMoteur2Joueurs :: IO Moteur
+initMoteur2Joueurs = do
+  let clavier = initKeyboard
+  let carte = initCarte -- Exemple de carte
+  let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
+  let cgardes = [ (C 2 11), (C 30 15)] -- Coordonnées initiales des gardes
+  let ctresors = [(C 5 1), (C 30 17)] -- Coordonnées initiales des trésors
+
+  let environnement = initEnv3 32 18 cperso cgardes ctresors carte
   return (Moteur environnement EnCours clavier)
 
 --fonction qui permet de gérer les entrées clavier
@@ -172,21 +183,35 @@ update _ m@(Moteur _ etat _) = case etat of
                                       Defaite -> m --Afficher "Défaite"
                                       Victoire -> m --Afficher "Victoire"
                                       EnCours -> let nvmoteur =updateAllGardes(updateTrous(updateClavier m)) in
-                                                let (etat',oid) = modifEtat nvmoteur in
-                                        (Moteur (env nvmoteur) (etat') (clavier nvmoteur))
+                                                --let (etat',oid) = modifEtat nvmoteur in
+                                        (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
 
 --fonction mettant à jour le moteur pour 2 joueurs
 update2Joueurs::Float->Moteur->Moteur
 update2Joueurs _ m@(Moteur _ etat _) = case etat of
                                       Defaite -> m --Afficher "Défaite"
                                       Victoire -> m --Afficher "Victoire"
-                                      EnCours -> let nvmoteur =updateAllGardes(updateTrous(updateClavier2joueurs m)) in
-                                                let (etat',oid) = modifEtat nvmoteur in
-                                        (Moteur (supprimerJoueur oid (env nvmoteur)) (etat') (clavier nvmoteur))
+                                      EnCours -> let nvmoteur =updateAllGardes2(updateTrous(updateClavier2joueurs m)) in
+                                                let (etat',oid) = modifEtat2 nvmoteur in 
+
+                                        (Moteur (Just(supprimeJoueur oid (fromJust(env nvmoteur)))) (etat') (clavier nvmoteur))
+
+
+modifEtat :: Moteur -> Etat
+modifEtat (Moteur env EnCours _) = case env of
+  Nothing -> Defaite
+  Just envi ->
+    if countTresor envi == 0 then Victoire
+    else case Map.lookup (OID 1) (objets envi) of
+      Nothing -> Defaite  -- Joueur disparu
+      Just (Perso (Personnage _ (C _ 0))) -> Defaite  -- Joueur bloqué en bas
+      --Just _ -> EnCours
+      Just _ -> if gardeMangeJoueur envi then Defaite else EnCours
+modifEtat (Moteur _ etat _) = etat
 
 -- Retourne l'état de la partie en fonction de ce qu'il se passe dans le moteur et surtout dans l'environnement
-modifEtat :: Moteur -> (Etat, Maybe ObjetID)
-modifEtat (Moteur env EnCours _) = case env of
+modifEtat2 :: Moteur -> (Etat, Maybe ObjetID)
+modifEtat2 (Moteur env EnCours _) = case env of
   Nothing -> (Defaite, Nothing)
 
   Just envi ->
@@ -217,7 +242,7 @@ modifEtat (Moteur env EnCours _) = case env of
                   else (EnCours, Nothing)
               Nothing -> (EnCours, Just (OID 2))
 
-modifEtat (Moteur _ etat _) = (etat, Nothing)
+modifEtat2 (Moteur _ etat _) = (etat, Nothing)
 
 
 
@@ -228,9 +253,9 @@ updateTrous::Moteur->Moteur
 updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
 
 --met à jour, pour une unité de temps, les gardes
-updateAllGardes :: Moteur -> Moteur
-updateAllGardes moteur@(Moteur Nothing _ _) = moteur
-updateAllGardes moteur@(Moteur (Just env@(Env _ objets emp)) _ _) =
+updateAllGardes2 :: Moteur -> Moteur
+updateAllGardes2 moteur@(Moteur Nothing _ _) = moteur
+updateAllGardes2 moteur@(Moteur (Just env@(Env _ objets emp)) _ _) =
   case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
       let
@@ -278,56 +303,56 @@ updateAllGardes moteur@(Moteur (Just env@(Env _ objets emp)) _ _) =
       in moteur { env = Just newEnv }
 
     _ -> case Map.lookup (OID 2) objets of
-    Just (Perso (Personnage _ cibleCoord)) ->
-      let
-        -- 1. Extraire les positions d'origine de tous les objets
-        coordIndex :: Map ObjetID Coord
-        coordIndex = Map.fromList [ (oid, coord) | (coord, oid) <- Map.toList emp ]
+      Just (Perso (Personnage _ cibleCoord)) ->
+        let
+          -- 1. Extraire les positions d'origine de tous les objets
+          coordIndex :: Map ObjetID Coord
+          coordIndex = Map.fromList [ (oid, coord) | (coord, oid) <- Map.toList emp ]
 
-        -- 2. Met à jour objets et emplacements
-        (objetsTmp, empTmp) = Map.foldrWithKey
-          (\oid obj (accObj, accEmp) -> case obj of
-              -- Garde : mise à jour coordonnée
-              Perso pers@(Personnage (G _) _) ->
-                let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
-                    accObj' = Map.insert oid (Perso newPers) accObj
-                    oldCoord = getCoordPerso pers
-                    accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
-                in (accObj', accEmp')
+          -- 2. Met à jour objets et emplacements
+          (objetsTmp, empTmp) = Map.foldrWithKey
+            (\oid obj (accObj, accEmp) -> case obj of
+                -- Garde : mise à jour coordonnée
+                Perso pers@(Personnage (G _) _) ->
+                  let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+                      accObj' = Map.insert oid (Perso newPers) accObj
+                      oldCoord = getCoordPerso pers
+                      accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+                  in (accObj', accEmp')
 
-              -- Joueur (ou autre personnage)
-              Perso pers ->
-                let coord = getCoordPerso pers
-                in (Map.insert oid obj accObj, Map.insert coord oid accEmp)
+                -- Joueur (ou autre personnage)
+                Perso pers ->
+                  let coord = getCoordPerso pers
+                  in (Map.insert oid obj accObj, Map.insert coord oid accEmp)
 
-              -- On ignore temporairement les trésors ici (les rajoute ensuite)
-              Tresor -> (Map.insert oid obj accObj, accEmp)
-          )
-          (Map.empty, Map.empty)
-          objets
+                -- On ignore temporairement les trésors ici (les rajoute ensuite)
+                Tresor -> (Map.insert oid obj accObj, accEmp)
+            )
+            (Map.empty, Map.empty)
+            objets
 
-        -- 3. Réinsérer tous les trésors à leur coordonnée d'origine
-        empFinal = Map.foldrWithKey
-          (\oid obj accEmp -> case obj of
-              Tresor ->
-                case Map.lookup oid coordIndex of
-                  Just coord -> Map.insert coord oid accEmp
-                  Nothing    -> accEmp
-              _ -> accEmp
-          )
-          empTmp
-          objetsTmp
+          -- 3. Réinsérer tous les trésors à leur coordonnée d'origine
+          empFinal = Map.foldrWithKey
+            (\oid obj accEmp -> case obj of
+                Tresor ->
+                  case Map.lookup oid coordIndex of
+                    Just coord -> Map.insert coord oid accEmp
+                    Nothing    -> accEmp
+                _ -> accEmp
+            )
+            empTmp
+            objetsTmp
 
-        -- 4. Construction nouvel environnement
-        newEnv = env { objets = objetsTmp, emplacements = empFinal }
+          -- 4. Construction nouvel environnement
+          newEnv = env { objets = objetsTmp, emplacements = empFinal }
 
-      in moteur { env = Just newEnv }  -- Joueur introuvable
+        in moteur { env = Just newEnv }  -- Joueur introuvable
 
 --fonction qui permet de gérer l'affichage de notre jeu
-render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
-render (_, _) _ _ _ (Moteur _ Defaite _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "Game Over"))]
-render (_, _) _ _ _ (Moteur _ Victoire _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "You Win!"))]
-render (longueurEcran', hauteurEcran') perso garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) objets emplacements)) _ _) =
+render :: (Int, Int) -> Picture -> Picture -> Picture -> Picture -> Moteur -> Picture
+render (_, _) _ _ _ _ (Moteur _ Defaite _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "Game Over"))]
+render (_, _) _ _ _ _ (Moteur _ Victoire _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "You Win!"))]
+render (longueurEcran', hauteurEcran') perso perso2 garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) objets emplacements)) _ _) =
   let longueurEcran = fromIntegral longueurEcran'
       hauteurEcran = fromIntegral hauteurEcran'
       hauteurcase = 45
@@ -379,3 +404,55 @@ render (longueurEcran', hauteurEcran') perso garde tresor (Moteur (Just (Env ecr
 -- Fonction utilitaire pour extraire la coordonnée d’un personnage
 getCoordPerso :: Personnage -> Coord
 getCoordPerso (Personnage _ c) = c
+
+
+updateAllGardes :: Moteur -> Moteur
+updateAllGardes moteur@(Moteur Nothing _ _) = moteur
+updateAllGardes moteur@(Moteur (Just env@(Env _ objets emp)) _ _) =
+  case Map.lookup (OID 1) objets of
+    Just (Perso (Personnage _ cibleCoord)) ->
+      let
+        -- 1. Extraire les positions d'origine de tous les objets
+        coordIndex :: Map ObjetID Coord
+        coordIndex = Map.fromList [ (oid, coord) | (coord, oid) <- Map.toList emp ]
+
+        -- 2. Met à jour objets et emplacements
+        (objetsTmp, empTmp) = Map.foldrWithKey
+          (\oid obj (accObj, accEmp) -> case obj of
+              -- Garde : mise à jour coordonnée
+              Perso pers@(Personnage (G _) _) ->
+                let newPers@(Personnage _ newCoord) = depGardes pers cibleCoord env
+                    accObj' = Map.insert oid (Perso newPers) accObj
+                    oldCoord = getCoordPerso pers
+                    accEmp' = Map.insert newCoord oid (Map.delete oldCoord accEmp)
+                in (accObj', accEmp')
+
+              -- Joueur (ou autre personnage)
+              Perso pers ->
+                let coord = getCoordPerso pers
+                in (Map.insert oid obj accObj, Map.insert coord oid accEmp)
+
+              -- On ignore temporairement les trésors ici (les rajoute ensuite)
+              Tresor -> (Map.insert oid obj accObj, accEmp)
+          )
+          (Map.empty, Map.empty)
+          objets
+
+        -- 3. Réinsérer tous les trésors à leur coordonnée d'origine
+        empFinal = Map.foldrWithKey
+          (\oid obj accEmp -> case obj of
+              Tresor ->
+                case Map.lookup oid coordIndex of
+                  Just coord -> Map.insert coord oid accEmp
+                  Nothing    -> accEmp
+              _ -> accEmp
+          )
+          empTmp
+          objetsTmp
+
+        -- 4. Construction nouvel environnement
+        newEnv = env { objets = objetsTmp, emplacements = empFinal }
+
+      in moteur { env = Just newEnv }
+
+    _ -> moteur  -- Joueur introuvable
