@@ -39,3 +39,10 @@ instance Arbitrary Personnage where
 instance Show Environnement where
   show (Env ecran _ _) = "Environnement " ++ show ecran
 
+instance Show Objet where
+  show (Perso (Personnage t (C x y))) = 
+    case t of
+      J     -> "Personnage J à (" ++ show x ++ ", " ++ show y ++ ")"
+      G n   -> "Garde " ++ show n ++ " à (" ++ show x ++ ", " ++ show y ++ ")"
+  show Tresor = "Trésor"
+

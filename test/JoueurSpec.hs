@@ -11,7 +11,7 @@ import Deplacement
 import EcranSpec
 import InstanceTest
 
--- génère un environnement
+-- génère un environnement qui contient seulement un joueur
 genEnvironnement :: Gen Environnement
 genEnvironnement = do
   e <- genEcran 

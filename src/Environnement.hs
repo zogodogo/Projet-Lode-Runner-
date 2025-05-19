@@ -18,7 +18,6 @@ data Environnement = Env {
 instance Eq Environnement where
   (Env e1 o1 m1) == (Env e2 o2 m2) =e1 == e2 &&o1 == o2 && m1 == m2
 
-
 --pré-condition de la fonction initEnv
 prop_pre_initEnv::Integer->Integer->Bool
 prop_pre_initEnv h l = h>0&&l>0
@@ -246,12 +245,12 @@ prop_post_supprimerObjet::Coord->Environnement->Bool
 prop_post_supprimerObjet c e = prop_inv_final_env7 (supprimerObjet c e)
 
 --Vérifie que l'objetID donné est bien celui d'un personnage
-prop_pre_depl_Env::Move->ObjetID->Environnement->Bool
-prop_pre_depl_Env _ oid env = boolPersonnage oid env
+prop_pre_deplEnv::Move->ObjetID->Environnement->Bool
+prop_pre_deplEnv _ oid env = boolPersonnage oid env
 
---déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
+--déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible. Utilisé seulement pour le joueur.
 deplEnv::Move->ObjetID->Environnement->Environnement
-deplEnv m@(Move fct) oid env@(Env ecran objets _) |prop_pre_depl_Env m oid env =
+deplEnv m@(Move fct) oid env@(Env ecran objets _) |prop_pre_deplEnv m oid env =
                                             let Perso(perso) = fromJust(Map.lookup oid objets) 
                                                 Personnage _ ancCoord = perso 
                                                 nvperso = fct perso ecran 
@@ -264,7 +263,7 @@ deplEnv m@(Move fct) oid env@(Env ecran objets _) |prop_pre_depl_Env m oid env =
 prop_post_deplEnv :: Move -> ObjetID -> Environnement -> Bool
 prop_post_deplEnv m oid env =
   let envModif = deplEnv m oid env
-  in if not (prop_pre_depl_Env m oid env)
+  in if not (prop_pre_deplEnv m oid env)
         then envModif == env
         else
           let Perso persoInit = fromJust (Map.lookup oid (objets env))
