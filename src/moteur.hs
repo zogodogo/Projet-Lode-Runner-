@@ -14,7 +14,7 @@ import Data.Maybe(fromJust)
 
 import Graphics.Gloss.Interface.IO.Interact
 
-data Etat = Victoire|Defaite|EnCours
+data Etat = Victoire|Defaite|EnCours deriving Eq
 
 data Moteur = Moteur {
   env::Maybe Environnement,
@@ -22,11 +22,24 @@ data Moteur = Moteur {
   clavier::Keyboard
 }
 
+instance Eq Moteur where
+  (==) (Moteur maybeEnv1 etat1 clavier1) (Moteur maybeEnv2 etat2 clavier2) =
+    maybeEnv1 == maybeEnv2 &&
+    etat1     == etat2     &&
+    clavier1  == clavier2
+
+--invariant pour un moteur
+prop_inv_moteur::Moteur->Bool
+prop_inv_moteur (Moteur maybeEnv _ _) = 
+  case maybeEnv of
+    Just(env)->prop_inv_final_env7 env
+    Nothing->False
+
 --fonction créant une matrice ayant en bas une plateforme.
 createBase :: Map Coord Case
 createBase = (Map.fromList ((++) [(C abs ord,Vide)|abs<-[0..(h-1)],ord<-[0..(l-1)]] [(C abs ord,Plateforme)|abs<-[0..(h-1)],ord<-[0]] ))
-    where h = 32 --50
-          l = 18 --20 ou 10
+    where h = 32
+          l = 18
 
 createPlateformeDef :: Integer -> Integer -> Map Coord Case
 createPlateformeDef x y = Map.fromList [(C abs ord,Plateforme)|abs<-[x..(x+4)],ord<-[y]]
@@ -46,6 +59,7 @@ createEchelleT x y t = Map.fromList [(C abs ord,Echelle)|abs<-[x],ord<-[y..(y+t)
 createMetalVertical :: Integer -> Integer -> Map Coord Case
 createMetalVertical x y = Map.fromList [(C abs ord,Metal)|abs<-[x],ord<-[y..(y+1)]]
 
+--initialisation de la map de notre jeu
 initCarte :: Map Coord Case
 initCarte = 
   let base = createBase
@@ -74,19 +88,19 @@ initCarte =
   in let carte = Map.union metal carte1 
   in carte
 
+--initialisation de notre moteur pour la fonction play de Gloss
 initMoteur :: IO Moteur
 initMoteur = do
   let clavier = initKeyboard
-  --let carte = Map.fromList (zip [(C 0 0), (C 11 10), (C 12 10),(C 13 10),(C 12 11)] [Plateforme, Plateforme, Echelle, Vide, Echelle]) -- Exemple de carte
   let carte = initCarte -- Exemple de carte
   let cperso = (C 1 1) -- Coordonnées initiales du personnage principal
   let cgardes = [ (C 2 11), (C 30 15)] -- Coordonnées initiales des gardes
-  let ctresors = [(C 5 1), (C 31 17)] -- Coordonnées initiales des trésors
+  let ctresors = [(C 5 1), (C 30 17)] -- Coordonnées initiales des trésors
 
   let environnement = initEnv2 32 18 cperso cgardes ctresors carte
   return (Moteur environnement EnCours clavier)
 
-
+--fonction qui permet de gérer les entrées clavier
 handleEvents :: Event -> Moteur -> Moteur
 handleEvents (EventKey (Char 'q') Down _ _) m@(Moteur (Just env) _ _) = m { env = Just (comportementJoueur (Creuse Gauche) (OID 1) env) }
 handleEvents (EventKey (Char 'd') Down _ _) m@(Moteur (Just env) _ _) = m { env = Just (comportementJoueur (Creuse Droite) (OID 1) env) }
@@ -94,7 +108,34 @@ handleEvents (EventKey touche Down _ _) m@(Moteur (Just _) _ clavier) = m{clavie
 handleEvents (EventKey touche Up _ _) m@(Moteur (Just _) _ clavier) = m{clavier = Set.delete touche clavier}
 handleEvents _ m = m
 
+--post-condition de la fonction handleEvents
+prop_post_handleEvents :: Event -> Moteur -> Bool
+prop_post_handleEvents evt m@(Moteur maybeEnv _ clavier) =
+  let m'@(Moteur maybeEnv' _ clavier') = handleEvents evt m
+  in case evt of
+    EventKey (Char 'q') Down _ _ ->
+      case maybeEnv of
+        Just env -> maybeEnv' == Just (comportementJoueur (Creuse Gauche) (OID 1) env)
+        Nothing  -> m' == m
 
+    EventKey (Char 'd') Down _ _ ->
+      case maybeEnv of
+        Just env -> maybeEnv' == Just (comportementJoueur (Creuse Droite) (OID 1) env)
+        Nothing  -> m' == m
+
+    EventKey touche Down _ _ ->
+      maybeEnv /= Nothing && clavier' == Set.insert touche clavier
+
+    EventKey touche Up _ _ ->
+      maybeEnv /= Nothing && clavier' == Set.delete touche clavier
+
+    _ -> m' == m
+
+--pre-condition de la fonction updateClavier
+prop_pre_updateClavier::Moteur->Bool
+prop_pre_updateClavier m = prop_inv_moteur m
+
+--fonction mettant à jour le moteur, surtout son environnement, en fonction des touches du clavier actionnées
 updateClavier :: Moteur -> Moteur
 updateClavier (Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
                                                           where aux rep touche = if(isKeyDown touche clavier) then touche else rep 
@@ -106,6 +147,7 @@ updateClavier (Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p
                                                                         _ -> comportementJoueur (Rien) (OID 1) (fromJust env)
                                       in (Moteur (Just nvEnv) etat clavier)
 
+
 --fonction mettant à jour le moteur donné
 update::Float->Moteur->Moteur
 update _ m@(Moteur _ etat _) = case etat of
@@ -113,7 +155,8 @@ update _ m@(Moteur _ etat _) = case etat of
                                       Victoire -> m --Afficher "Victoire"
                                       EnCours -> let nvmoteur =updateAllGardes(updateTrous(updateClavier m)) in
                                         (Moteur (env nvmoteur) (modifEtat nvmoteur) (clavier nvmoteur))
-                                                 
+
+--retourne l'etat de la partie en fonction de ce qu'il se passe dnas le moteur et surtout dans l'environnement                                       
 modifEtat :: Moteur -> Etat
 modifEtat (Moteur env EnCours _) = case env of
   Nothing -> Defaite
@@ -126,15 +169,14 @@ modifEtat (Moteur env EnCours _) = case env of
       Just _ -> if gardeMangeJoueur envi then Defaite else EnCours
 modifEtat (Moteur _ etat _) = etat
 
---Les prints se feront dans la fonction render en fct de Nothing ou Just
-                       
+--met à jour le temps restant des trous de la map                       
 updateTrous::Moteur->Moteur
 updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
 
-
+--met à jour, pour une unité de temps, les gardes
 updateAllGardes :: Moteur -> Moteur
 updateAllGardes moteur@(Moteur Nothing _ _) = moteur
-updateAllGardes moteur@(Moteur (Just env@(Env ecran objets emp)) etat clavier) =
+updateAllGardes moteur@(Moteur (Just env@(Env _ objets emp)) _ _) =
   case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
       let
@@ -183,6 +225,7 @@ updateAllGardes moteur@(Moteur (Just env@(Env ecran objets emp)) etat clavier) =
 
     _ -> moteur  -- Joueur introuvable
 
+--fonction qui permet de gérer l'affichage de notre jeu
 render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
 render (_, _) _ _ _ (Moteur _ Defaite _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "Game Over"))]
 render (_, _) _ _ _ (Moteur _ Victoire _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "You Win!"))]
