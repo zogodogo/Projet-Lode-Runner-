@@ -21,7 +21,7 @@ prop_pre_depGardes p@(Personnage _ c) cible env =
 
 
 depGardes::Personnage->Coord->Environnement->Personnage
-depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases) _ _ empl) = 
+depGardes pers@(Personnage _ (C abs ord)) cible env@(Env ecran@(Ecran _ _ cases) _ empl) = 
     case (Map.lookup (C abs ord) cases) of
         Just x -> case x of
             Echelle -> case (Map.lookup (C abs (ord-1)) cases) of

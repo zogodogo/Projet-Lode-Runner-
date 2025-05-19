@@ -30,7 +30,7 @@ genPersonnage = do
   return (Personnage t c)
 
 genPersonnageValide :: Ecran -> Gen Personnage
-genPersonnageValide e@(Ecran h l cases) = do
+genPersonnageValide (Ecran _ _ cases) = do
   let coordValides = Map.keys (Map.filter (\c -> c /= Plateforme && c /= Metal) cases)
   if null coordValides
     then return (Personnage (G 0) (C 0 0))  -- fallback

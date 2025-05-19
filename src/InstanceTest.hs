@@ -37,5 +37,5 @@ instance Arbitrary Personnage where
     return $ Personnage t (C x y)
 
 instance Show Environnement where
-  show (Env ecran _ _ _) = "Environnement " ++ show ecran
+  show (Env ecran _ _) = "Environnement " ++ show ecran
 

@@ -88,15 +88,15 @@ initMoteur = do
 
 
 handleEvents :: Event -> Moteur -> Moteur
-handleEvents (EventKey (Char 'q') Down _ _) m@(Moteur (Just env) etat clavier) = m { env = Just (comportementJoueur (Creuse Gauche) (OID 1) env) }
-handleEvents (EventKey (Char 'd') Down _ _) m@(Moteur (Just env) etat clavier) = m { env = Just (comportementJoueur (Creuse Droite) (OID 1) env) }
-handleEvents (EventKey touche Down _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.insert touche clavier}
-handleEvents (EventKey touche Up _ _) m@(Moteur (Just env) etat clavier) = m{clavier = Set.delete touche clavier}
+handleEvents (EventKey (Char 'q') Down _ _) m@(Moteur (Just env) _ _) = m { env = Just (comportementJoueur (Creuse Gauche) (OID 1) env) }
+handleEvents (EventKey (Char 'd') Down _ _) m@(Moteur (Just env) _ _) = m { env = Just (comportementJoueur (Creuse Droite) (OID 1) env) }
+handleEvents (EventKey touche Down _ _) m@(Moteur (Just _) _ clavier) = m{clavier = Set.insert touche clavier}
+handleEvents (EventKey touche Up _ _) m@(Moteur (Just _) _ clavier) = m{clavier = Set.delete touche clavier}
 handleEvents _ m = m
 
 
 updateClavier :: Moteur -> Moteur
-updateClavier m@(Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
+updateClavier (Moteur env etat clavier) = let toucheAppuie = foldl' aux (Char 'p') (Set.fromList [SpecialKey KeyLeft, SpecialKey KeyRight, SpecialKey KeyUp, SpecialKey KeyDown, Char 'q',Char 'd'])
                                                           where aux rep touche = if(isKeyDown touche clavier) then touche else rep 
                                                           in let nvEnv = case toucheAppuie of
                                                                         SpecialKey KeyLeft  -> comportementJoueur (Mouvement (Move aGauche)) (OID 1) (fromJust env)
@@ -129,12 +129,12 @@ modifEtat (Moteur _ etat _) = etat
 --Les prints se feront dans la fonction render en fct de Nothing ou Just
                        
 updateTrous::Moteur->Moteur
-updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (nbObjets (fromJust env)) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
+updateTrous (Moteur env etat clavier) = Moteur (Just(Env (updateTrousEcran (ecran (fromJust env))) (objets (fromJust env)) (emplacements (fromJust env))))  etat clavier
 
 
 updateAllGardes :: Moteur -> Moteur
 updateAllGardes moteur@(Moteur Nothing _ _) = moteur
-updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) etat clavier) =
+updateAllGardes moteur@(Moteur (Just env@(Env ecran objets emp)) etat clavier) =
   case Map.lookup (OID 1) objets of
     Just (Perso (Personnage _ cibleCoord)) ->
       let
@@ -183,6 +183,57 @@ updateAllGardes moteur@(Moteur (Just env@(Env ecran nbObjets objets emp)) etat c
 
     _ -> moteur  -- Joueur introuvable
 
+render :: (Int, Int) -> Picture -> Picture -> Picture -> Moteur -> Picture
+render (_, _) _ _ _ (Moteur _ Defaite _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "Game Over"))]
+render (_, _) _ _ _ (Moteur _ Victoire _) = Pictures [Translate (-100) 0 (Scale 0.5 0.5 (Text "You Win!"))]
+render (longueurEcran', hauteurEcran') perso garde tresor (Moteur (Just (Env ecran@(Ecran h l cases) objets emplacements)) _ _) =
+  let longueurEcran = fromIntegral longueurEcran'
+      hauteurEcran = fromIntegral hauteurEcran'
+      hauteurcase = 45
+      longueurcase = 45
+
+      -- Positionne une Picture au bon endroit selon Coord
+      placeAt :: Coord -> Picture -> Picture
+      placeAt (C abs ord) pic =
+
+        let x = fromIntegral abs * longueurcase - (longueurEcran / 2) + 20--hauteurcase - (longueurEcran / 2)
+            y = fromIntegral ord * hauteurcase - (hauteurEcran / 2) + 50--longueurcase - (hauteurEcran / 2)
+        in Translate x y pic
+
+      -- Affiche les cases de la carte
+      drawCases :: Picture
+      drawCases = Map.foldrWithKey (drawCase hauteurcase longueurcase hauteurEcran longueurEcran) Blank cases
+
+      drawCase :: Float -> Float -> Float -> Float -> Coord -> Case -> Picture -> Picture
+      drawCase hCase lCase lEcran hEcran (C abs ord) caseType acc =
+
+        let x = fromIntegral abs * hCase - (hEcran / 2) + 20--hCase et hEcran
+            y = fromIntegral ord * lCase - (lEcran / 2) + 50--lCase et lEcran
+            pic = case caseType of
+              Vide -> color black $ rectangleSolid hCase lCase
+              Plateforme -> color white $ rectangleSolid hCase lCase
+              (Trou _) -> color blue $ rectangleSolid hCase lCase
+              Echelle -> color red $ rectangleSolid hCase lCase
+              Rail -> color yellow $ rectangleSolid hCase lCase
+              Metal -> color (greyN 0.5) $ rectangleSolid hCase lCase
+        in acc <> Translate x y pic
+
+      -- Affiche tous les personnages (joueur + gardes)
+      drawPersos :: Picture
+      drawPersos = Map.foldrWithKey drawPerso Blank emplacements
+
+      drawPerso :: Coord -> ObjetID -> Picture -> Picture
+      drawPerso coord oid acc =
+        case Map.lookup oid objets of
+          Just (Perso (Personnage typeP _)) ->
+            let pic = case typeP of
+                        J -> perso
+                        G _ -> garde
+            in acc <> placeAt coord pic
+          Just Tresor -> let pic = tresor
+            in acc <> placeAt coord pic
+
+  in drawCases <> drawPersos
 
 -- Fonction utilitaire pour extraire la coordonnée d’un personnage
 getCoordPerso :: Personnage -> Coord

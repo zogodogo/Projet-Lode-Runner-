@@ -20,7 +20,7 @@ genEnv = do
       coords = [C x y | x <- [0..h-1], y <- [0..l-1]]
       caseMap = Map.fromList [(c, Vide) | c <- coords]
       Just ecran = initEcran2 h l caseMap
-  return $ Env ecran 0 Map.empty Map.empty
+  return $ Env ecran Map.empty Map.empty
 
 -- Générateur de coordonnées valides
 genCoord :: Gen Coord

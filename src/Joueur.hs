@@ -18,11 +18,11 @@ prop_pre_creuseAGauche oid env = case (Map.lookup oid (objets env)) of
 
 --Creuse à la gauche du personnage donné si possible
 creuseAGaucheEnv::ObjetID->Environnement->Environnement
-creuseAGaucheEnv oid env@(Env ecran nb objets empl) |prop_pre_creuseAGauche oid env = case (Map.lookup oid objets) of
+creuseAGaucheEnv oid env@(Env ecran objets empl) |prop_pre_creuseAGauche oid env = case (Map.lookup oid objets) of
                                                 Just (Perso(Personnage _ (C abs ord)))->case (Map.lookup (C (abs-1) ord) (cases ecran)) of
                                                                                             Just(case1)-> if case1==Plateforme||case1==Metal then env 
                                                                                             else 
-                                                                                                let reponse = (Env (creuse ecran (C (abs-1) (ord-1))) nb objets empl) in 
+                                                                                                let reponse = (Env (creuse ecran (C (abs-1) (ord-1))) objets empl) in 
                                                                                                 case (Map.lookup (C (abs) (ord-1)) (cases ecran)) of
                                                                                                 Just(c) -> if c==Plateforme||c==Metal then reponse else case (Map.lookup (C (abs) (ord-1)) empl) of
                                                                                                                                                     Just(oid2)-> if (boolPersonnage oid2 env) then reponse else env
@@ -31,9 +31,9 @@ creuseAGaucheEnv oid env@(Env ecran nb objets empl) |prop_pre_creuseAGauche oid 
 
 -- Post-condition générique de creuseAGaucheEnv
 prop_post_creuseAGaucheEnv :: ObjetID -> Environnement -> Bool
-prop_post_creuseAGaucheEnv oid env@(Env ecran _ objets _)
+prop_post_creuseAGaucheEnv oid env@(Env ecran objets _)
   | prop_inv_final_env7 (creuseAGaucheEnv oid env) =
-      let Env ecran2 _ _ _ = creuseAGaucheEnv oid env
+      let Env ecran2 _ _ = creuseAGaucheEnv oid env
       in case Map.lookup oid objets of
            Just (Perso (Personnage _ (C abs ord))) ->
              let posCreuse = C (abs-1) (ord-1)
@@ -53,11 +53,11 @@ prop_pre_creuseADroite oid env = case (Map.lookup oid (objets env)) of
 
 --Creuse à la droite du personnage donné si possible
 creuseADroiteEnv::ObjetID->Environnement->Environnement
-creuseADroiteEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objets) of
+creuseADroiteEnv oid env@(Env ecran objets empl) = case (Map.lookup oid objets) of
                                                 Just (Perso(Personnage _ (C abs ord)))->case (Map.lookup (C (abs+1) ord) (cases ecran)) of
                                                                                             Just(case1)-> if case1==Plateforme||case1==Metal then env 
                                                                                             else 
-                                                                                                let reponse = (Env (creuse ecran (C (abs+1) (ord-1))) nb objets empl) in 
+                                                                                                let reponse = (Env (creuse ecran (C (abs+1) (ord-1))) objets empl) in 
                                                                                                 case (Map.lookup (C (abs) (ord-1)) (cases ecran)) of
                                                                                                 Just(c) -> if c==Plateforme||c==Metal then reponse else case (Map.lookup (C (abs) (ord-1)) empl) of
                                                                                                                                                     Just(oid2)-> if (boolPersonnage oid2 env) then reponse else env
@@ -65,9 +65,9 @@ creuseADroiteEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objet
 
 -- Post-condition générique de creuseADroiteEnv
 prop_post_creuseADroiteEnv :: ObjetID -> Environnement -> Bool
-prop_post_creuseADroiteEnv oid env@(Env ecran _ objets _)
+prop_post_creuseADroiteEnv oid env@(Env ecran objets _)
   | prop_inv_final_env7 (creuseADroiteEnv oid env) =
-      let Env ecran2 _ _ _ = creuseADroiteEnv oid env
+      let Env ecran2 _ _ = creuseADroiteEnv oid env
       in case Map.lookup oid objets of
            Just (Perso (Personnage _ (C abs ord))) ->
              let posCreuse = C (abs+1) (ord-1)
@@ -85,14 +85,14 @@ prop_pre_tombeJoueurEnv oid env = case (Map.lookup oid (objets env)) of
 
 --fonction faisant descendre le joueur d'une case s'il est dans une chute.
 tombeJoueurEnv::ObjetID->Environnement->(Environnement,Bool)
-tombeJoueurEnv oid env@(Env ecran nb objets empl) = case (Map.lookup oid objets) of
+tombeJoueurEnv oid env@(Env ecran objets empl) = case (Map.lookup oid objets) of
                                                     Just(Perso p@(Personnage _ coord@(C abs ord)))-> case (Map.lookup coord (cases ecran)) of
                                                                                                 Just(case1)->if case1==Echelle||case1==Rail then (env,False)
                                                                                                 else
                                                                                                     case (Map.lookup (C abs (ord-1)) (cases ecran)) of
                                                                                                     Just(case2)-> if case2==Plateforme||case2==Metal||case2==Echelle then (env,False) 
                                                                                                     else
-                                                                                                         let reponse = let modifEmpl = (Map.delete coord (Map.insert (C abs (ord-1)) oid empl)) in let modifObjets = (Map.insert oid (Perso (enBas p ecran)) objets) in (Env ecran nb modifObjets modifEmpl) in
+                                                                                                         let reponse = let modifEmpl = (Map.delete coord (Map.insert (C abs (ord-1)) oid empl)) in let modifObjets = (Map.insert oid (Perso (enBas p ecran)) objets) in (Env ecran modifObjets modifEmpl) in
                                                                                                         case (Map.lookup (C (abs) (ord-1)) empl) of
                                                                                                         Just(oid2)-> if (boolPersonnage oid2 env) then (env,False) else (reponse,True)
                                                                                                         Nothing-> (reponse,True)

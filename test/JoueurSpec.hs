@@ -21,8 +21,7 @@ genEnvironnement = do
       perso = Perso (Personnage J coordPerso)
       objets = Map.singleton oid perso
       empl = Map.singleton coordPerso oid
-      nb = 1
-  return $ Env e nb objets empl
+  return $ Env e objets empl
 
 -- génère une action
 genAction :: Gen Action

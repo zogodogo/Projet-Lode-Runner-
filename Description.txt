@@ -1,28 +1,8 @@
-A faire : 
--Lire la description du jeu (voir ER1) et implémenter fonctionnalités ER1 + SDL2.
--types et fonctions => obligatoirement invariants, pré-conditions, post-conditions, tests unitaires, tests propriétés (QuickCheck) ! Bienc commenter !
--séparation logique effets de bord.
--types : etats remarquables, typeclasses, Monoid, Functor, Applicative, Monad, do notation, Traversable, Foldable, primitive, composition.
--Maybe, Either, IO.
 -Faire de bonnes extensions (exemple : IA pour les gardes, plusieurs niveaux avec sauvegarde, multijoueur, ajout de gameplay, 
 éditeur de map, version "continue du jeu", version 3D).
--Checker les lois ???
-
-
-Functor -> fmap <$>
-SemiGroup => Monoid -> Quand on veut concatener => mempty et <>.
-Foldable -> on veut faire foldr ou foldMap
-Functor => Applicative -> pure:a->f a et <*> -> f(a->b)->f(a)->f(b) .-> fct <$> f a <*> f b => f (fct a b)
-Quand on veut faire par exemple appliquer une fonction sans contexte sur 2 éléments dans un contexte.
--ZipList
--Traversable:: (a->Maybe b)->[a]->Maybe [b] => traverse + sequenceA
--Applicative=>Monad : (>>=)::m a -> (a -> m b) -> m b => Combiner des fonctions dans un contexte
-
 
 Il manque : 
--Deplacement + Deplacement Spec + Déplacement dans rapport (à modifier) + DéplacementSpec dans le rapport
--1 2 3 4 pour env
--2 3 4 pour Joueur
--Tout pour Moteur 
--Tout pour Keyboard
--Tout pour Main
+-2 4 pour env
+-1 2 3 4 pour Moteur 
+-Deplacement revoir 1 2 3 4
+-1 2 3 4 pour Main

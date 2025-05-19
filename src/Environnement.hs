@@ -6,65 +6,117 @@ import Deplacement
 import Ecran
 import Data.Maybe(fromJust)
 
-data Objet = Perso Personnage | Tresor 
+data Objet = Perso Personnage | Tresor deriving Eq
 newtype ObjetID = OID Integer deriving(Eq,Ord,Show)
 
 data Environnement = Env {
                     ecran::Ecran,
-                    nbObjets::Integer,
                     objets:: Map ObjetID Objet,
                     emplacements::Map Coord ObjetID 
                     }
+
+instance Eq Environnement where
+  (Env e1 o1 m1) == (Env e2 o2 m2) =e1 == e2 &&o1 == o2 && m1 == m2
+
 
 --pré-condition de la fonction initEnv
 prop_pre_initEnv::Integer->Integer->Bool
 prop_pre_initEnv h l = h>0&&l>0
 
+-- Vérifie si une coordonnée est dans les bornes de l'écran h*l
+coordValide :: Integer -> Integer -> Coord -> Bool
+coordValide h l (C x y) = x >= 0 && x < h && y >= 0 && y < l
+
+--pré-condition de initEnv2
+prop_pre_initEnv2 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> Map Coord Case -> Bool
+prop_pre_initEnv2 h l c1 c2 c3 m =
+  all (coordValide h l) (c1 : c2 ++ c3) &&  -- vérifie que toutes les coordonnées sont valides
+  case initEcran2 h l m of
+    Just e  -> prop_inv_final_ecran4 e
+    Nothing -> False
+
 --initialise un environnement avec un écran de longueur et de largeur données 
 initEnv::Integer->Integer->Maybe Environnement
-initEnv h l |prop_pre_initEnv h l = Just(Env (fromJust (initEcran h l)) 0 Map.empty Map.empty)
+initEnv h l |prop_pre_initEnv h l = Just(Env (fromJust (initEcran h l)) Map.empty Map.empty)
             |otherwise = Nothing
 
---initialise un environnement
-initEnv2::Integer->Integer->Coord->[Coord]->[Coord]-> (Map Coord Case)->Maybe Environnement
-initEnv2 h l coordPerso listeGarde listeTresor carte = 
-    let reponse =  
-            Env (fromJust (initEcran2 h l carte))
-            (toInteger ((length listeGarde)+(length listeTresor)+1))
-            (insert (OID 1) (Perso (Personnage J coordPerso))(Map.union (coordToGarde listeGarde 2)(coordToTresor listeTresor (toInteger(length listeGarde)+2))))
-            (insert coordPerso (OID 1) (Map.union (coordToEmp listeGarde 2)(coordToEmp listeTresor (toInteger(length listeGarde)+2))))
-    in if prop_inv_final_env7 reponse then Just reponse else Just reponse
+-- Initialise un environnement
+initEnv2 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> (Map Coord Case) -> Maybe Environnement
+initEnv2 h l coordPerso listeGarde listeTresor carte =
+    let reponse
+            | prop_pre_initEnv h l =Just(
+                Env (fromJust (initEcran2 h l carte))
+                    (insert (OID 1) (Perso (Personnage J coordPerso)) --Ajout du joueur
+                        (Map.union
+                            (coordToGarde listeGarde 2)
+                            (coordToTresor listeTresor (toInteger (length listeGarde) + 2))
+                        )
+                    )
+                    (insert coordPerso (OID 1)
+                        (Map.union
+                            (coordToEmp listeGarde 2)
+                            (coordToEmp listeTresor (toInteger (length listeGarde) + 2))
+                        )
+                    ))
+            | otherwise = Nothing
+    in case (reponse) of
+        Just(rep)->if prop_inv_final_env7 rep then reponse else reponse
+        Nothing->Nothing
 
---post-condition de initEnv
-prop_post_initEnv::Integer->Integer->Bool
-prop_post_initEnv h l = case (initEnv h l) of
-                        Just(env)-> prop_inv_final_ecran4 (ecran env)
-                        Nothing->True
+--post-condition de la fonction initEnv
+prop_post_initEnv :: Integer -> Integer-> Bool
+prop_post_initEnv h l =
+    case initEnv h l of
+        Just env ->
+            prop_inv_final_env7 env &&
+            prop_inv_final_ecran4 (ecran env)
+        Nothing -> True
 
+--post-condition de la fonction initEnv2
+prop_post_initEnv2 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> Map Coord Case -> Bool
+prop_post_initEnv2 h l coordPerso listeGarde listeTresor carte =
+    case initEnv2 h l coordPerso listeGarde listeTresor carte of
+        Just env ->
+            prop_inv_final_env7 env &&
+            prop_inv_final_ecran4 (ecran env)
+        Nothing -> True
+
+--fonction auxiliaire qui transforme une liste de coordonnées en objets dans environnement
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToGarde [] _ = Map.empty
 coordToGarde (c:cs) x = Map.insert (OID x) (Perso (Personnage (G 0) c)) (coordToGarde cs (x+1))
 
+--fonction auxiliaire qui transforme une liste de coordonnées en objets dans environnement
 coordToTresor:: [Coord]-> Integer ->(Map ObjetID Objet)
 coordToTresor [] _ = Map.empty
 coordToTresor (c:cs) x = Map.insert (OID x) Tresor (coordToTresor cs (x+1))
 
+--fonction auxiliaire qui transforme une liste de coordonnées en emplacements dans environnement
 coordToEmp :: [Coord]->Integer->(Map Coord ObjetID)
 coordToEmp [] _ = Map.empty
 coordToEmp (c:cs) x = Map.insert c (OID x) (coordToEmp cs (x+1))
 
---Renvoit l'objet dans la case donnée
+--renvoit l'objet dans la case donnée
 objet_dans_case::Coord->Environnement->Maybe Objet
 objet_dans_case coord env = (Map.lookup coord (emplacements env))>>=(\oid->Map.lookup oid (objets env))
 
---Renvoit le dictionnaire des personnages, avec en clé l'ID et en valeur le personnage.
+--retourne l'OID d'un objet
+objetID :: Maybe Objet -> Environnement -> Maybe ObjetID
+objetID Nothing _ = Nothing
+objetID (Just obj) (Env _ objets _) =
+    Map.foldrWithKey
+        (\oid o acc -> if o == obj then Just oid else acc)
+        Nothing
+        objets
+
+--renvoit le dictionnaire des personnages, avec en clé l'ID et en valeur le personnage.
 listePersonnage::Environnement->Map ObjetID Objet
-listePersonnage (Env _ _ obj _) = Map.filter aux obj
+listePersonnage (Env _ obj _) = Map.filter aux obj
                                             where aux objet = case objet of
                                                             Tresor->False
                                                             Perso _ -> True
 
---Renvoit true si l'OID donné est bien celui d'un personnage
+--renvoit true si l'OID donné est bien celui d'un personnage
 boolPersonnage::ObjetID->Environnement->Bool
 boolPersonnage oid env = case (Map.lookup oid (listePersonnage env)) of
                         Just(_)->True
@@ -88,11 +140,11 @@ prop_inv_env3 e = Map.foldrWithKey step True (emplacements e)
 
 --vérifie si toutes les coordonnées de emplacements sont valides par rapport à l'écran.
 prop_inv_env4::Environnement->Bool
-prop_inv_env4 (Env e _ _ emp) = Map.foldrWithKey step True (emp) where
+prop_inv_env4 (Env e _ emp) = Map.foldrWithKey step True (emp) where
                                 step (C abs ord) _ True = (abs>=0) && (abs<(hauteur e))&&(ord>=0)&&(ord<(largeur e))
                                 step _ _ False = False 
 
---Vérifie qu'une case contenant un trésor est au dessus d'une case non-libre
+--vérifie qu'une case contenant un trésor est au dessus d'une case non-libre
 prop_inv_env5::Environnement->Bool
 prop_inv_env5 e = Map.foldrWithKey step True (emplacements e)
                     where step c@(C abs ord) _ True = case (objet_dans_case c e) of
@@ -117,23 +169,37 @@ prop_inv_final_env7 e = prop_inv_env1 e && prop_inv_env2 e && prop_inv_env3 e &&
 prop_pre_modifierCaseEnv::Coord->Environnement->Bool
 prop_pre_modifierCaseEnv (C abs ord) env = abs>0&&abs<(hauteur (ecran env))&&ord>0&&ord<(largeur(ecran env))
 
---fonction modifiant la case donnée en l'ajoutant l'objet donné
-modifierCaseEnv::Coord->Maybe Objet->Environnement->Environnement
-modifierCaseEnv coord obj env@(Env ecran nb objets empl) | prop_pre_modifierCaseEnv coord env =
-                            case (objet_dans_case coord env) of
-                            Just(_) -> case obj of 
-                                      Just(o) -> let suppr = fromJust(Map.lookup coord empl)  in (Env ecran (nb+1) (Map.delete suppr (Map.insert (OID nb) o objets)) (Map.insert coord (OID nb) empl))
-                                      Nothing -> case (Map.lookup coord empl) of
-                                                Just(oid) -> (Env ecran (nb) (Map.delete oid objets) (Map.delete coord empl))
-                                                Nothing -> env
-                            Nothing -> case obj of
-                                      Just(o) -> (Env ecran (nb+1) (Map.insert (OID nb) o objets) (Map.insert coord (OID nb) empl) )
-                                      Nothing -> env
-                                                      |otherwise = env
+-- fonction modifiant la case donnée en y ajoutant l'objet donné
+modifierCaseEnv :: Coord -> Maybe Objet -> Environnement -> Environnement
+modifierCaseEnv coord obj env@(Env ecran objets empl)
+    | prop_pre_modifierCaseEnv coord env =
+        case objet_dans_case coord env of
+            Just _ -> case obj of
+                Just o  ->
+                    let suppr = fromJust (Map.lookup coord empl)
+                    in Env ecran 
+                           (Map.delete suppr (Map.insert (fromJust(objetID obj env)) o objets))
+                           (Map.insert coord (fromJust(objetID obj env)) empl)
+                Nothing ->
+                    case Map.lookup coord empl of
+                        Just oid -> Env ecran 
+                                        (Map.delete oid objets)
+                                        (Map.delete coord empl)
+                        Nothing  -> env
+            Nothing -> case obj of
+                Just o  -> Env ecran
+                                (Map.insert (fromJust(objetID obj env)) o objets)
+                                (Map.insert coord (fromJust(objetID obj env)) empl)
+                Nothing -> env
+    | otherwise = env
 
 --vérifie que l'invariant des environnements est bien respecté après la méthode modifierCaseEnv
-prop_post_modifierCaseEnv::Coord->Maybe Objet->Environnement->Bool
-prop_post_modifierCaseEnv c o e = prop_inv_final_env7 (modifierCaseEnv c o e)
+prop_post_modifierCaseEnv :: Coord -> Maybe Objet -> Environnement -> Bool
+prop_post_modifierCaseEnv coord obj env =  
+    let envModif = modifierCaseEnv coord obj env in prop_inv_final_env7 envModif &&
+        if not (prop_pre_modifierCaseEnv coord env)
+        then envModif == env  
+        else True
 
 --vérifie que la case auquelle on veut ajouter un objet est bien dans l'écran de l'environnement
 prop_pre_ajouterObjet1::Coord->Objet->Environnement->Bool
@@ -185,14 +251,31 @@ prop_pre_depl_Env _ oid env = boolPersonnage oid env
 
 --déplace le personnage correspondant à l'objetID donné, avec le mouvement donné, si possible.
 deplEnv::Move->ObjetID->Environnement->Environnement
-deplEnv m@(Move fct) oid env@(Env ecran _ objets _) |prop_pre_depl_Env m oid env =
+deplEnv m@(Move fct) oid env@(Env ecran objets _) |prop_pre_depl_Env m oid env =
                                             let Perso(perso) = fromJust(Map.lookup oid objets) 
                                                 Personnage _ ancCoord = perso 
                                                 nvperso = fct perso ecran 
                                                 Personnage _ nvCoord = nvperso in
                                                 if (ancCoord==nvCoord) then env 
-                                                else let (Env ecran2 nb2 objets2 empl2) = (supprimerObjet nvCoord env) 
-                                                in (Env ecran2 nb2 (Map.insert oid (Perso(nvperso)) objets2) empl2)
+                                                else let (Env ecran2 objets2 empl2) = (supprimerObjet nvCoord env) 
+                                                in (Env ecran2 (Map.insert oid (Perso(nvperso)) objets2) empl2)
+
+--post-condition de deplEnv
+prop_post_deplEnv :: Move -> ObjetID -> Environnement -> Bool
+prop_post_deplEnv m oid env =
+  let envModif = deplEnv m oid env
+  in if not (prop_pre_depl_Env m oid env)
+        then envModif == env
+        else
+          let Perso persoInit = fromJust (Map.lookup oid (objets env))
+              Personnage _ coordInit = persoInit
+              Perso persoModif = fromJust (Map.lookup oid (objets envModif))
+              Personnage _ coordModif = persoModif
+          in if coordInit == coordModif
+                then envModif == env 
+                else
+                  objet_dans_case coordModif envModif == Just (Perso persoModif)
+                  && objet_dans_case coordInit envModif == Nothing
 
 --fonction comptant le nombre de trésors encore en jeu
 countTresor::Environnement->Integer
