@@ -5,6 +5,7 @@ import qualified Data.Map as Map
 import Deplacement
 import Ecran
 import Data.Maybe(fromJust)
+import qualified Data.Set as Set
 
 data Objet = Perso Personnage | Tresor deriving Eq
 newtype ObjetID = OID Integer deriving(Eq,Ord,Show)
@@ -29,6 +30,14 @@ coordValide h l (C x y) = x >= 0 && x < h && y >= 0 && y < l
 --pré-condition de initEnv2
 prop_pre_initEnv2 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> Map Coord Case -> Bool
 prop_pre_initEnv2 h l c1 c2 c3 m =
+  all (coordValide h l) (c1 : c2 ++ c3) &&  -- vérifie que toutes les coordonnées sont valides
+  case initEcran2 h l m of
+    Just e  -> prop_inv_final_ecran4 e
+    Nothing -> False
+
+--pré-condition de initEnv3
+prop_pre_initEnv3 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> Map Coord Case -> Bool
+prop_pre_initEnv3 h l c1 c2 c3 m =
   all (coordValide h l) (c1 : c2 ++ c3) &&  -- vérifie que toutes les coordonnées sont valides
   case initEcran2 h l m of
     Just e  -> prop_inv_final_ecran4 e
@@ -59,7 +68,32 @@ initEnv2 h l coordPerso listeGarde listeTresor carte =
                     ))
             | otherwise = Nothing
     in case (reponse) of
-        Just(rep)->if prop_inv_final_env7 rep then reponse else reponse
+        Just(rep)->if prop_inv_final_env7 rep then reponse else Nothing
+        Nothing->Nothing
+
+
+-- Initialise un environnement dans le cas où il y a 2 joueurs
+initEnv3 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> (Map Coord Case) -> Maybe Environnement
+initEnv3 h l coordPerso@(C abs ord) listeGarde listeTresor carte =
+    let reponse
+            | prop_pre_initEnv h l =Just(
+                Env (fromJust (initEcran2 h l carte))
+                    (insert (OID 2) (Perso (Personnage J (C (abs+1) ord)))
+                    (insert (OID 1) (Perso (Personnage J coordPerso)) --Ajout des 2 joueurs
+                        (Map.union
+                            (coordToGarde listeGarde 3)
+                            (coordToTresor listeTresor (toInteger (length listeGarde) + 3))
+                        )
+                    ))
+                    (insert (C (abs+1) ord) (OID 2) (insert coordPerso (OID 1)
+                        (Map.union
+                            (coordToEmp listeGarde 3)
+                            (coordToEmp listeTresor (toInteger (length listeGarde) + 3))
+                        )
+                    )))
+            | otherwise = Nothing
+    in case (reponse) of
+        Just(rep)->if prop_inv_final_env7 rep then reponse else Nothing
         Nothing->Nothing
 
 --post-condition de la fonction initEnv
@@ -79,6 +113,16 @@ prop_post_initEnv2 h l coordPerso listeGarde listeTresor carte =
             prop_inv_final_env7 env &&
             prop_inv_final_ecran4 (ecran env)
         Nothing -> True
+
+--post-condition de la fonction initEnv3
+prop_post_initEnv3 :: Integer -> Integer -> Coord -> [Coord] -> [Coord] -> Map Coord Case -> Bool
+prop_post_initEnv3 h l coordPerso listeGarde listeTresor carte =
+    case initEnv2 h l coordPerso listeGarde listeTresor carte of
+        Just env ->
+            prop_inv_final_env7 env &&
+            prop_inv_final_ecran4 (ecran env)
+        Nothing -> True
+
 
 --fonction auxiliaire qui transforme une liste de coordonnées en objets dans environnement
 coordToGarde:: [Coord]-> Integer ->(Map ObjetID Objet)
@@ -125,9 +169,12 @@ boolPersonnage oid env = case (Map.lookup oid (listePersonnage env)) of
 prop_inv_env1::Environnement->Bool
 prop_inv_env1 e = (prop_inv_final_ecran4 (ecran e))
 
---Vérifie si les objets placés sont dans la liste objet et inversement.
-prop_inv_env2::Environnement->Bool
-prop_inv_env2 e = (Map.keys (objets e)) == (Map.elems (emplacements e))
+--invariant de env
+prop_inv_env2 :: Environnement -> Bool
+prop_inv_env2 e = 
+  let idsInObjets = Set.fromList (Map.keys (objets e))
+      idsInEmplacements = Set.fromList (Map.elems (emplacements e))
+  in idsInObjets == idsInEmplacements
 
 --Vérifie qu'une case non-libre ne contient rien.
 prop_inv_env3::Environnement->Bool
@@ -292,3 +339,20 @@ gardeMangeJoueur env =  Map.foldrWithKey aux False (listePersonnage env)
                         where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 1) (objets env)) in if (oid/=(OID 1)&&(coord==coordJoueur)) then True else False
                               aux _ _ False = False
                               aux _ _ True = True  
+
+--vrai si un des gardes est dans la même case que le joueur 2
+gardeMangeJoueur2::Environnement->Bool
+gardeMangeJoueur2 env =  Map.foldrWithKey aux False (listePersonnage env) 
+                        where aux oid  (Perso (Personnage _ coord)) False = let Just(Perso (Personnage _ coordJoueur)) = (Map.lookup (OID 2) (objets env)) in if (oid/=(OID 2)&&(coord==coordJoueur)) then True else False
+                              aux _ _ False = False
+                              aux _ _ True = True  
+
+-- Supprime le joueur donné s'il est présent (Just oid), sinon ne change rien
+supprimeJoueur :: Maybe ObjetID -> Environnement -> Environnement
+supprimeJoueur Nothing env = env
+supprimeJoueur (Just oid) (Env ecran objets emplacements) =
+  let
+    objets'       = Map.delete oid objets
+    emplacements' = Map.filter (/= oid) emplacements
+  in
+    Env ecran objets' emplacements'
